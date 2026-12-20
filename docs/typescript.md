@@ -56,6 +56,9 @@ done by the owner on GitHub (Settings, Rename); GitHub redirects the old
 URLs, including `git` remotes and `opam pin` URLs. Suggested names:
 `rocq-extraction-backends` or `rocq-extraction-langs`.
 
+Chosen name: `rocq-extraction-backends`. The URLs below already point to
+it, ahead of the rename on GitHub; they resolve once it is done.
+
 After the rename, in the repository:
 
 - `dune-project`: `(source (github vbergeron/<new name>))`, then
@@ -64,7 +67,8 @@ After the rename, in the repository:
   the title.
 - `integrations/`: the Maven artifact names (`mill-rocq-extraction`,
   `rocq-extraction-build-core`) do not contain the repository name and
-  stay as they are. Only POM URLs, if any, change.
+  stay as they are. The POM URLs (`build.mill`) and the install hint of
+  the toolchain check (`Toolchain.scala`) change.
 
 The **opam package names do not change**: `rocq-extraction-scala` keeps
 its name, its findlib name (`rocq-extraction-scala.plugin`) and its

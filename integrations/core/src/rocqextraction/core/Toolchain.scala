@@ -72,5 +72,5 @@ final case class Toolchain(
 object Toolchain {
   val installHint: String =
     "The Scala extraction needs Rocq with rocq-extraction-scala installed: " +
-      "`opam install rocq-extraction-scala`, see https://github.com/vbergeron/rocq-extraction-scala#installation"
+      "`opam install rocq-extraction-scala`, see https://github.com/vbergeron/rocq-extraction-backends#installation"
 }

@@ -12,7 +12,7 @@
 (authors "Valentin Bergeron")
 
 (source
- (github vbergeron/rocq-extraction-scala))
+ (github vbergeron/rocq-extraction-backends))
 
 (package
  (name rocq-extraction-scala)

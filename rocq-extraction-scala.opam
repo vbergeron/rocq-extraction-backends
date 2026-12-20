@@ -6,8 +6,8 @@ description:
 maintainer: ["Valentin Bergeron <bergeron.valentin@gmail.com>"]
 authors: ["Valentin Bergeron"]
 license: "LGPL-2.1-only"
-homepage: "https://github.com/vbergeron/rocq-extraction-scala"
-bug-reports: "https://github.com/vbergeron/rocq-extraction-scala/issues"
+homepage: "https://github.com/vbergeron/rocq-extraction-backends"
+bug-reports: "https://github.com/vbergeron/rocq-extraction-backends/issues"
 depends: [
   "dune" {>= "3.21"}
   "rocq-runtime" {>= "9.4~"}
@@ -28,5 +28,5 @@ build: [
     "@doc" {with-doc}
   ]
 ]
-dev-repo: "git+https://github.com/vbergeron/rocq-extraction-scala.git"
+dev-repo: "git+https://github.com/vbergeron/rocq-extraction-backends.git"
 x-maintenance-intent: ["(latest)"]

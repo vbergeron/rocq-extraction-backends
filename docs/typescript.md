@@ -36,17 +36,16 @@ export type Nat =
 export const O: Nat = { tag: "O" };
 export const S = (_1: Nat): Nat => ({ tag: "S", _1 });
 
-export function addNat(n: Nat): (m: Nat) => Nat {
-  return (m) => {
-    switch (n.tag) {
-      case "O": return m;
-      case "S": { const p = n._1; return S(addNat(p)(m)); }
-    }
-  };
+export function addNat(n: Nat, m: Nat): Nat {
+  switch (n.tag) {
+    case "O": return m;
+    case "S": { const p = n._1; return S(addNat(p, m)); }
+  }
 }
 ```
 
-(Illustrative: the exact printing is decided in phase 2.)
+(The exact layout is settled in Phase 1; the choices it follows are in
+"Translation choices" and "Decisions".)
 
 ## Part 0: the repository becomes multi-language
 
@@ -139,10 +138,16 @@ let () = Common.register_language (Table.External "TypeScript") Typescript.ts_de
 
 `ts_descr : Common.State.t Miniml.language_descr`, with
 `file_suffix = ".ts"`, `modular = false` at first, `sig_suffix = None`
-(no `.d.ts`: types are in the `.ts` file). To check early: both plugins
-loaded in the same Rocq session, each `Extraction Language` selects its
-own backend (two `External` languages registered at once is a case the
-upstream API, rocq-prover/rocq#22541, may not have been tested with).
+(no `.d.ts`: types are in the `.ts` file).
+
+Both plugins can be loaded in the same Rocq session. Upstream
+(`plugins/extraction/common.ml` on Rocq `master`), the languages are kept
+in a map from the language's name to its description:
+`register_language` fails only when the same name is registered twice,
+and `Extraction Language X` looks `X` up in the map when extracting. So
+`Scala` and `TypeScript` coexist, and each `Extraction Language` selects
+its own backend. One test loads both and extracts with each, to keep it
+that way.
 
 ### Translation choices
 
@@ -153,14 +158,14 @@ upstream API, rocq-prover/rocq#22541, may not have been tested with).
 | Singleton inductive | The type of its only field, as in Scala (`singleton_keep` test) | |
 | `match` | `switch (x.tag)` with `return` in statement position (function bodies, the common case); an immediately applied arrow function `(() => { switch ... })()` elsewhere | TypeScript has no match expression. Exhaustiveness: a `default` branch calling a `__absurd` helper, so `tsc --strict` does not report a missing return. |
 | Top-level definition | `export function` (generic: `function f<A>(...)`); a non-function value: `export const` | |
-| Multi-argument function | Curried: `f(a)(b)` | Partial application is everywhere in extracted code; currying is always correct. An uncurried mode (full applications call `f(a, b)`, partial ones go through a wrapper) is a later optimization, see "Open questions". |
+| Multi-argument global function | Uncurried: `function f(a: A, b: B): C`, called `f(a, b)` | See "Decisions: application". |
 | `let rec` / local `fix` | Inner `function` declarations (hoisted, so mutual recursion works) | |
 | Coinductive types, `lazy` | A `RocqLazy<T>` class emitted in the file when used, as Scala does | |
-| `Tdummy` / `MLdummy` | `const __: any`, emitted in the file | No runtime library, as with Scala. |
-| `MLmagic`, `TCoerce` from `Mltyping` | `as unknown as T` | |
-| `Tunknown`, `Taxiom` | `any` | `unknown` would force casts at every use. |
+| `Tdummy` / `MLdummy` | Type `undefined`; the value `const __: undefined = undefined`, emitted in the file when used | As Scala's `Unit` and `val __ : Unit = ()`. No runtime library. |
+| `TCoerce` from `Mltyping` | `(e as unknown as T)`, left out when the type of `e` is already assignable to `T` | As Scala's `.asInstanceOf[T]` and its `subtype` check. |
+| `Tunknown`, `Taxiom` | `unknown` | See "Decisions: unknown types". |
 | `MLexn`, `MLaxiom` | `__fail("...")` helper that throws | |
-| Modules | `export namespace M { ... }` | Namespaces are not allowed with `--isolatedModules`/`erasableSyntaxOnly`; see "Open questions". |
+| Modules, applied functors | Flattened into the file, as in Scala | See "Decisions: modules". |
 | Unapplied functors, module types | Discarded, as in Scala | |
 | `char`, `string` (`char_type`, `string_type`) | `string`, `string` | |
 
@@ -175,6 +180,77 @@ Recursion: JavaScript engines do not eliminate tail calls, and unary
 `nat` recursion overflows the stack quickly. The `ExtrTsNatBigInt`
 prelude below is the answer for arithmetic; general deep recursion is a
 documented limitation for the first version.
+
+### Decisions
+
+These were the open questions of the first version of this plan.
+
+**Application.** Global definitions and constructors are uncurried;
+function *values* stay curried.
+
+- The arity of a global is the number of leading lambdas of its body
+  (`Dterm`), of each body of a `Dfix`, and the number of fields of a
+  constructor. The backend records it in a table when it registers the
+  structure (where the Scala backend computes `struct_info`), before
+  printing. Every global printed in a file is declared in the same file
+  (`modular = false`), so the table is complete.
+- A definition of arity `n` is printed `function f(x1: A1, ..., xn: An): R`
+  (a constant of arity 0 as `const`); a constructor `S(_1)`,
+  `Pair(_1, _2)`.
+- An application of a global `f` of arity `n` to `k` arguments:
+  - `k = n`: `f(a1, ..., an)`;
+  - `k > n`: `f(a1, ..., an)(a(n+1))...(ak)`, the result being a
+    curried function value;
+  - `k < n`, including `f` alone as a value: a curried wrapper,
+    `(x(k+1)) => ... => (xn) => f(a1, ..., ak, x(k+1), ..., xn)`.
+- Everything else is curried: lambdas, local `let`-bound functions,
+  function parameters, the types of function values (`(a: A) => (b: B) => C`,
+  which is the type `Mltyping` gives). A wrapper has exactly that type, so
+  a global used as a value needs no cast.
+- Custom constants (`Extract Constant`) have arity 0: their replacement
+  string is a curried function value, e.g. `"a => b => a && b"`, as in
+  the Scala preludes. Inlined custom constants (`Extract Inlined
+  Constant`) are applied the same way.
+- Local fixpoints (`TFix`) are printed as inner `function` declarations
+  and follow the same rule as globals, with their own arities.
+
+Why: callers in TypeScript write `addNat(a, b)`, as they expect; full
+applications are the common case in extracted code, and they cost one
+call instead of one closure per argument. Currying everything (as the
+Scala backend does, where `def f(a)(b)` is cheap and partial application
+is built in) is simpler, but in JavaScript each partial application
+allocates a closure and the API is foreign to TypeScript users. The
+uncurried form must not change behaviour: the runtime tests cover
+partial application, over-application and globals passed as values.
+
+**Modules.** Modules are flattened into the file, with no `namespace`
+and no objects. This is what the Scala backend already does (test
+`modules`), and it needs no work in the backend: for an `External`
+language without modular extraction, Rocq's `Common.ref_renaming_fun`
+makes every global name unique in the whole file (`f`, `f0`, `f1`), and
+`pp_global` prints that name, unqualified. Namespaces are therefore not
+needed; they would also be rejected by Node's type stripping and by
+`erasableSyntaxOnly`. If modular extraction (one file per Rocq module)
+is added later, files will import each other's names, and the arity
+table will need the arities of other files.
+
+**Unknown types.** `Tunknown` and `Taxiom` are printed `unknown`, not
+`any`. This is the Scala backend's `Any`: `unknown` is TypeScript's top
+type, every value is assignable to it, and `Mltyping` already records a
+`TCoerce` at each use of an unknown-typed value where a precise type is
+needed, which prints a cast. So `unknown` costs no more casts than the
+Scala output has, and `tsc --strict` keeps checking the rest of the
+code. `any` would hide errors of the backend itself.
+
+**Tests.** Each backend has its own copies of the `.v` test files
+(`tests/scala/<t>/<t>.v`, `tests/typescript/<t>/<t>.v`). All 32 of
+today's tests name Scala beyond the two header lines: the leading
+comment says what the test checks in Scala terms (e.g. `poly`: "since
+Scala's `val` cannot itself carry a type parameter"), and some use Scala
+options or preludes (`package`, `pure_functions`, `custom_nat`,
+`strings`). The TypeScript copy has its own comment on what matters in
+TypeScript. `gen.py` is shared: it takes the language (output suffix,
+theory, checker) as arguments, and each `tests/<lang>/dune` calls it.
 
 ### Options
 
@@ -209,21 +285,21 @@ In `theories/typescript/`, each one exact, as the Scala ones:
 The Scala test harness, parameterized by language:
 
 - `tests/typescript/<t>/<t>.v` with expected `<t>.ts` or `<t>.out`, the
-  same three cases as `tests/scala/gen.py`. `gen.py` takes the language
-  (file suffix, theory name, checker) as an argument, or each directory
-  keeps a short copy: decide when writing it.
+  same three cases as for Scala, generated by the shared `gen.py` (see
+  "Decisions: tests").
 - `check_ts.py`, like `check_scala.py`: each extracted file is compiled
   with `tsc --noEmit --strict --target es2022` (alias `tsc`, enabled when
   `tsc` is installed).
 - Start by porting the Scala tests whose `.v` files are not Scala-specific
   (`adt`, `basic`, `poly`, `mutual`, `records`, `coinductive`, `modules`,
   `patterns`, `local_fix`, `keywords`, `identifiers`, `corelib`,
-  `nat_bigint`, `z_bigint`, ...). Most `.v` files can be shared and only
-  the expected outputs differ.
+  `nat_bigint`, `z_bigint`, ...), copying each `.v` file and rewriting
+  its header and comment.
 - Runtime tests, which Scala does not have yet: a few tests that also run
   the extracted code with Node (`node --experimental-strip-types` or
   `tsx`) and compare a printed result, to catch wrong semantics that
-  type-check (e.g. currying, `bigint` preludes).
+  type-check (e.g. partial application of uncurried globals, `bigint`
+  preludes).
 
 CI: `actions/setup-node`, `npm install -g typescript@<pinned>`, then
 `dune build @tsc`, after the existing Scala steps in the same job (Rocq
@@ -236,11 +312,13 @@ is built once).
    TypeScript` is accepted.
 2. Types and constructors, non-recursive definitions, `match` in
    statement position; tests `adt`, `basic`, `records`.
-3. Generics through `Mltyping`; casts at `TCoerce`; tests `poly`,
-   `typing`, `generic_calls`, `dummy_params`.
+3. Generics through `Mltyping`; casts at `TCoerce`; the arity table
+   and uncurried application with its wrappers; tests `poly`, `typing`,
+   `generic_calls`, `dummy_params`, and a new `partial_app` test.
 4. Recursion, local fixpoints, mutual definitions, `match` in expression
    position; `mutual`, `local_fix`, `local_mutual_fix`, `patterns`.
-5. Modules, coinductives, identifiers and keywords.
+5. Modules (flattened), coinductives, identifiers and keywords; the
+   test loading both backends.
 6. Preludes and `corelib`, `nat_bigint`, `z_bigint`; runtime tests.
 7. README section, opam package metadata.
 
@@ -351,20 +429,9 @@ tag, later.
 
 ## Open questions
 
-- **Currying.** Curried output is simple and always correct, but slow
-  and unidiomatic for callers (`addNat(a)(b)`). An uncurried mode needs
-  arity information at every call site; extraction knows the arity of
-  global definitions, so full applications of globals can be uncurried
-  and the rest go through a curried wrapper. Worth doing once the curried
-  version works, maybe as the default.
-- **Namespaces.** `namespace` is fine for `tsc` but rejected by
-  `erasableSyntaxOnly` and Node's type stripping. Alternatives: flatten
-  modules with `M$f` names, or one file per module (`modular = true`,
-  `Separate Extraction`), which suits ES modules well. Decide when doing
-  the `modules` test.
-- **`any` vs `unknown`.** Starting with `any`; measure how many casts
-  `unknown` would need.
-- **Shared `.v` test files** between `tests/scala` and
-  `tests/typescript`: a symlink, a copy, or one directory with
-  `<t>.scala` and `<t>.ts` side by side. The last one is the least
-  duplication but mixes the two backends' outputs in one place.
+The extraction questions are settled (see "Decisions" in Part 1). Left
+open, for later:
+
+- **Modular extraction** (`Separate Extraction`, one ES module per Rocq
+  module): not supported by either backend; see "Decisions: modules"
+  for what it would need.

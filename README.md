@@ -51,7 +51,7 @@ plugin:
 ```sh
 opam pin add rocq-runtime git+https://github.com/rocq-prover/rocq#master
 opam pin add rocq-core git+https://github.com/rocq-prover/rocq#master
-opam pin add rocq-extraction-scala git+https://github.com/vbergeron/rocq-extraction-scala
+opam pin add rocq-extraction-scala git+https://github.com/vbergeron/rocq-extraction-backends
 ```
 
 ## Usage

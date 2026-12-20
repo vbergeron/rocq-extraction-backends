@@ -24,9 +24,9 @@ trait Publish extends PublishModule {
   def pomSettings = PomSettings(
     description = artifactName(),
     organization = "io.github.vbergeron",
-    url = "https://github.com/vbergeron/rocq-extraction-scala",
+    url = "https://github.com/vbergeron/rocq-extraction-backends",
     licenses = Seq(License.`LGPL-2.1-only`),
-    versionControl = VersionControl.github("vbergeron", "rocq-extraction-scala"),
+    versionControl = VersionControl.github("vbergeron", "rocq-extraction-backends"),
     developers = Seq(Developer("vbergeron", "Valentin Bergeron", "https://github.com/vbergeron"))
   )
 }

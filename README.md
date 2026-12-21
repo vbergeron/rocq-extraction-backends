@@ -229,14 +229,23 @@ export function addNat(n: Nat, m: Nat): Nat {
     [ "0n" "((n: bigint) => n + 1n)" ]
     "((fO: any) => (fS: any) => (n: bigint) => n === 0n ? fO(undefined) : fS(n - 1n))".
   ```
+  A type with parameters is `Name<A, B>`, unless its string refers to them
+  as `%1`, `%2`, ...: it is then a type expression
+  (`Extract Inductive option => "%1 | undefined" [ ... ] "..."`). A
+  constructor given the empty name `""` builds a native tuple, as with
+  OCaml: `ExtrTsBasic` extracts `prod` with
+  `Extract Inductive prod => "readonly [%1, %2]" [ "" ]`.
 
 - A definition that extraction reduces to another function
   (`Definition f a b := g a b` becomes `f := g`) is expanded back:
   `f(a, b)` is called the same way however it is written.
 - Preludes, as for Scala, each one exact:
   - `From TypeScriptExtraction Require Import ExtrTsBasic.` extracts
-    `bool` and `sumbool` to `boolean`, with `andb`, `orb`, `implb`,
-    `xorb` and `negb` as TypeScript's operators.
+    `bool` and `sumbool` to `boolean`, `prod` to the tuple
+    `readonly [A, B]` and `unit` to `undefined`, with `andb`, `orb`,
+    `implb`, `xorb`, `negb`, `fst` and `snd` as TypeScript's own.
+    `option`, `list` and `sum` stay tagged unions: no TypeScript type
+    holds exactly their values.
   - `ExtrTsNatBigInt` extracts `nat` to `bigint`, and `ExtrTsZBigInt`
     does the same for `positive`, `N` and `Z`, with their operations
     as `bigint`'s (`Z.div` and `Z.modulo` rounding down, as Rocq's).

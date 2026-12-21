@@ -1,0 +1,25 @@
+{
+  "name": "@rocq-extraction/extract",
+  "version": "0.1.0",
+  "description": "Rocq to TypeScript extraction as a build step",
+  "private": true,
+  "license": "LGPL-2.1-only",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "engines": { "node": ">=22.6" },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --no-warnings --test \"test/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "6.0.2"
+  }
+}

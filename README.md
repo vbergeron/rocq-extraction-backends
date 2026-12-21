@@ -253,7 +253,9 @@ export function addNat(n: Nat, m: Nat): Nat {
     helpers that the replaced operations refer to; a bundler drops
     them.
 
-Not yet available: the npm integration. See
+The npm integration is in progress (`integrations/npm/extract`, not yet
+published): its library compiles a package's `.v` files and writes the
+extracted `.ts` files; the `rocq-extract` command comes next. See
 [`docs/typescript.md`](docs/typescript.md).
 
 ## Tests
@@ -303,6 +305,7 @@ tests/scala/       extraction tests of the Scala backend
 tests/typescript/  extraction tests of the TypeScript backend
 tests/both_backends/ both backends loaded at once (run by CI)
 integrations/jvm/  build tool plugins for Scala builds (Mill), see its README
+integrations/npm/  the npm package for TypeScript builds, see its README
 docs/              design notes and plans
 ```
 

@@ -3,7 +3,8 @@
 Status: Phase 0 (the per-language layout and `rocq-extraction-mltyping`)
 is done. Phase 1 is done: the backend, its tests, the README, and the
 `ExtrTsBasic`, `ExtrTsNatBigInt` and `ExtrTsZBigInt` preludes. Phase 2
-(one npm package, `rocq-extract`) is next.
+(one npm package, `rocq-extract`): step 1, the library, is done
+(`integrations/npm/extract`); step 2, the command, is next.
 
 ## Goal
 

@@ -2,8 +2,8 @@
 
 Status: Phase 0 (the per-language layout and `rocq-extraction-mltyping`)
 is done. Phase 1 is done: the backend, its tests, the README, and the
-`ExtrTsBasic`, `ExtrTsNatBigInt` and `ExtrTsZBigInt` preludes. Phase 2 is
-next.
+`ExtrTsBasic`, `ExtrTsNatBigInt` and `ExtrTsZBigInt` preludes. Phase 2
+(one npm package, `rocq-extract`) is next.
 
 ## Goal
 
@@ -14,8 +14,9 @@ repository:
    `Extraction Language TypeScript.` produce TypeScript source, built the
    same way as the Scala backend.
 2. **A build-tool integration**: an npm package that lets a TypeScript
-   project keep `.v` files next to its `.ts` files and get them extracted
-   on every build, as the Mill plugin does for Scala
+   project, a pnpm (and turbo) monorepo in particular, keep `.v` files in
+   a package and get them extracted on every build, as the Mill plugin
+   does for Scala
    ([`build-tool-plugins.md`](build-tool-plugins.md)).
 
 ```coq
@@ -348,109 +349,186 @@ Steps 1 to 5 and 7 are done, in one pull request.
 
 ## Part 2: the npm integration
 
-### What it reuses, and what it cannot
+### The package
 
-The JVM `rocq-extraction-build-core` cannot be called from Node. Its
-**design** is reused as is (pipeline, incremental compilation, driver,
-sync, error parsing: see [`build-tool-plugins.md`](build-tool-plugins.md),
-"Shared design"); its **code** is ported to TypeScript. To keep the two
-in step:
+One npm package, `@rocq-extraction/extract` (name to confirm), under
+`integrations/npm/`: a library and the `rocq-extract` command on top
+of it. Node built-ins only, no dependencies. No bundler plugin and no
+task-runner plugin: a task runner (pnpm scripts, turbo, Nx, moon) runs
+`rocq-extract` as any `package.json` script, so the package's job is to
+behave well under all of them (see "Contract with task runners"). A
+bundler plugin (Vite, through `unplugin` for the others) can come later
+as a thin wrapper over `watch()`, if asked for.
 
-- The language-neutral parts of the core's tests (the `rocq dep` output
-  parser, the error parser, the driver for a given input) are turned into
-  data files (`integrations/fixtures/*.json`: input, expected output)
-  that both test suites read.
-- The driver generator takes the language as a parameter in both: the
-  theory to `Require` (`ScalaExtraction`/`TypeScriptExtraction`), the
-  prelude names, the options. In the JVM core this is a small refactor
-  of `Driver.scala` and `Validation.scala`, which are Scala-specific
-  today (package names, `ExtrScala*` preludes).
+Library modules, one per JVM core file:
 
-### Packages
+| JVM core | npm package |
+|---|---|
+| `Model.scala` | the configuration types, `defineConfig` |
+| `Validation.scala` | checks of the configuration (duplicate names, unknown preludes) |
+| `Toolchain.scala` | `rocq --version`, loading `TypeScriptExtraction`, the pin file |
+| `Dependencies.scala` | `rocq dep` and its parser; workspace Rocq packages (below) |
+| `Compiler.scala` | `rocq c` in dependency order, skipping unchanged files (hashes in `.rocq-cache/`) |
+| `Driver.scala` | the generated `.v` file that `Require`s the preludes and runs `Extraction` |
+| `Extractor.scala` | runs the driver, collects the written `.ts` files |
+| `Sync.scala` | copies them to `outDir`, removes stale ones, leaves unchanged ones untouched |
+| `Problems.scala` | Rocq's messages to `{ file, line, column, severity, message }` |
 
-Under `integrations/npm/`, an npm workspace:
+API:
 
-- `@rocq-extraction/core`: the port of the core. Node built-ins only, no
-  dependencies. Runs `rocq dep` and `rocq c`, keeps hashes in
-  `<cacheDir>/state`, writes the generated files and syncs them.
-- `@rocq-extraction/cli`: `rocq-extract` (one build) and
-  `rocq-extract --watch`, reading `rocq.config.ts` (or `.json`). Usable
-  in any toolchain through `package.json` scripts (`"prebuild":
-  "rocq-extract"`), and in CI.
-- `@rocq-extraction/vite`: a Vite plugin calling the core in
-  `buildStart`, watching the `.v` files in dev mode (re-extract, then
-  Vite reloads the modules that import the changed `.ts` files), and
-  reporting Rocq errors through Vite's error overlay.
+```ts
+defineConfig(config: Config): Config      // typed rocq.config.ts
+extract(config, options?): Promise<Result> // one build: written files, problems
+watch(config, onResult): () => void       // rebuild on .v changes; returns stop
+```
 
-Other bundlers (esbuild, webpack, Rollup) later, if asked for; the CLI
-covers them meanwhile.
+`rocq-extract` loads `rocq.config.ts` (or `.json`) from the current
+directory and calls them:
+
+- `rocq-extract`: one build; exit code 1 on errors;
+- `--watch`: rebuild on changes, for a persistent dev task;
+- `--check`: build into a temporary directory and fail, with a diff, if
+  `outDir` differs (for repositories that commit the generated files);
+- `--json`: problems and written files as JSON, for CI annotations and
+  editors;
+- `--print-config`: the resolved inputs and outputs, to write a task
+  runner's configuration.
 
 ### Configuration
 
+Per package, in the package that holds the `.v` files:
+
 ```ts
-// rocq.config.ts
-import { defineConfig, prelude } from "@rocq-extraction/core";
+// packages/proofs/rocq.config.ts
+import { defineConfig } from "@rocq-extraction/extract";
 
 export default defineConfig({
-  roots: [{ dir: "rocq", logicalName: "App" }],
-  outDir: "src/generated/rocq",          // gitignored
-  preludes: [prelude.basic, prelude.natBigInt],
+  theories: { dir: "theories", logicalName: "Acme.Proofs" },
+  outDir: "generated",
+  preludes: ["basic", "natBigInt"],
   extractions: [
-    { name: "Arith", module: "App.Arith", definitions: ["addNat"] },
+    { name: "Arith", module: "Acme.Proofs.Arith", definitions: ["addNat"] },
   ],
-  scripts: [],                           // user-written extraction .v files
+  scripts: [],                  // user-written extraction .v files
   rocq: { binary: "rocq", commandPrefix: [], env: {}, flags: [] },
 });
 ```
 
-```ts
-// vite.config.ts
-import rocq from "@rocq-extraction/vite";
-export default { plugins: [rocq()] };    // reads rocq.config.ts
+```json
+// packages/proofs/package.json
+{
+  "name": "@acme/proofs",
+  "type": "module",
+  "exports": { "./*": "./generated/*.ts" },
+  "scripts": { "build": "rocq-extract", "dev": "rocq-extract --watch" },
+  "rocq": { "theories": "theories", "logicalName": "Acme.Proofs" },
+  "devDependencies": { "@rocq-extraction/extract": "..." }
+}
 ```
 
-The generated files are real files on disk, in the source tree
-(`src/generated/rocq/Arith.ts`), not Vite virtual modules: `tsc`, the
-editor and tests (Vitest, Jest) must see them without the bundler.
-Imported as `import { addNat } from "./generated/rocq/Arith"`.
+The generated files are real files on disk, so `tsc`, editors, bundlers
+and test runners see them with no plugin. A package of the workspace
+exports them as `.ts`: Node's type stripping, Vite, `tsc` and Vitest all
+read them through the workspace link (checked with Node 22: a pnpm
+`workspace:*` link resolves outside `node_modules`). A package published
+to npm needs `.js` and `.d.ts` instead, as Node refuses to strip types
+under `node_modules`: its own `tsc` build step makes them.
+
+**Rocq dependencies between packages.** A package whose `package.json`
+has a `"rocq"` field is a Rocq library. `rocq-extract` follows the
+package's dependencies (`workspace:*` or installed) and passes
+`-Q <dep>/<theories> <logicalName>` for each such one, reading the
+`.vo` files its own build wrote. Ordering comes from the package
+manager or task runner (`pnpm -r build` runs in dependency order).
+
+### Contract with task runners
+
+What makes `rocq-extract` cacheable and schedulable by any of them:
+
+1. **Deterministic output**: the same inputs give the same bytes (no
+   timestamps, no absolute paths).
+2. **Declared inputs and outputs**: inputs are the `.v` files, the
+   configuration, `package.json` and `rocq-toolchain.json`; outputs are
+   `outDir` and `.rocq-cache/`, all inside the package.
+3. **No state outside the package**: everything a later build reads is
+   in `.rocq-cache/`, which a task runner may cache and restore.
+4. **Pinned toolchain**: `rocq-toolchain.json`, at the repository root,
+   records the Rocq and plugin versions. `rocq-extract` fails, with the
+   `opam install` to run, when the installed ones differ. A task runner
+   that hashes the file (turbo's `globalDependencies`) then never reuses
+   outputs of another toolchain.
+5. **Plain process contract**: exit codes, `file:line:col: message` on
+   stderr, `--json`.
+
+Two documented setups, with no code of their own:
+
+- **pnpm only**: `pnpm -r build` orders the packages. The generated files
+  are committed and CI runs `rocq-extract --check`, so that only who
+  edits `.v` files needs Rocq.
+- **pnpm and turbo**: the generated files are ignored by git; turbo
+  caches them, locally and remotely:
+
+  ```json
+  {
+    "globalDependencies": ["rocq-toolchain.json"],
+    "tasks": {
+      "build": { "dependsOn": ["^build"], "outputs": ["generated/**", ".rocq-cache/**"] },
+      "dev": { "persistent": true, "cache": false }
+    }
+  }
+  ```
+
+  A machine with a cache hit needs no Rocq installation.
 
 ### Toolchain check
 
 As in the JVM core: `rocq --version`, then compile a one-line file that
-requires `TypeScriptExtraction`; on failure, explain
+requires `TypeScriptExtraction`; then compare with
+`rocq-toolchain.json`. On failure, explain
 `opam install rocq-extraction-typescript`.
 
 ### Tests and CI
 
-- Unit tests (Vitest or `node --test`) for the core, including the
-  shared fixtures.
-- An integration test: a small Vite project under
-  `integrations/npm/examples/`, built against the extractor built
-  earlier in the CI job (`ROCQ_INTEGRATION=required`, as for Mill),
-  then `tsc --noEmit` and a run of the extracted function.
+- Unit tests with `node --test` (no test dependency), including the
+  shared fixtures (below).
+- An example pnpm workspace under `integrations/npm/example/`: a Rocq
+  library package, a package depending on it, and an app importing the
+  generated code. CI builds it against the extractor built earlier in
+  the job (`ROCQ_INTEGRATION=required`, as for Mill) with `pnpm -r
+  build`, then with turbo (cold, then a cache hit that must not run
+  Rocq), then `tsc --noEmit` and a run of the app.
+
+The JVM core cannot be called from Node, so its code is ported, not
+reused. To keep the two in step, the language-neutral parts of its tests
+(the `rocq dep` parser, the error parser, the driver for a given input)
+become data files, `integrations/fixtures/*.json`, read by both test
+suites; the JVM driver takes the language as a parameter for that
+(`Driver.scala` and `Validation.scala` are Scala-specific today).
 
 ### Publishing
 
-npm scope `@rocq-extraction` (to be claimed). The npm packages have
-their own version, independent of `integrations/jvm/VERSION` (the Mill
-build, moved there in Phase 0, reads it from its own workspace).
-Publishing from CI on a tag, later.
+npm scope `@rocq-extraction` (to be claimed). The npm package has its
+own version, independent of `integrations/jvm/VERSION`. Publishing from
+CI on a tag, later.
 
 ### Phase 2 steps
 
-1. Fixtures extracted from the JVM core tests; JVM driver
-   parameterized by language.
-2. `@rocq-extraction/core` and the CLI, tested on the fixtures and the
-   example project.
-3. The Vite plugin, with watch and error overlay.
+1. The library: configuration, toolchain check, `rocq dep`, compilation
+   with hashes, driver, extraction, sync, problems; unit tests.
+2. `rocq-extract` and its options; the example workspace in CI, with
+   pnpm and with turbo.
+3. Rocq dependencies between packages (the `"rocq"` field).
+4. The shared fixtures, and the JVM driver parameterized by language.
+5. A guide: the two setups above, and the dev loop
+   (`rocq-extract --watch` as a persistent task).
 
 ## Order of work
 
 1. Phase 0 (restructure, `rocq-extraction-mltyping`), one PR.
 2. Repository rename by the owner, then the URL updates of Part 0.
 3. Phase 1 (backend), several PRs following its steps. Usable on its own.
-4. Phase 2 (npm), once the backend extracts `adt`/`basic`/`poly`
-   correctly, since its integration test needs real output.
+4. Phase 2 (npm): one package, no bundler or task-runner plugin; each
+   step of "Phase 2 steps" a PR.
 
 ## Open questions
 

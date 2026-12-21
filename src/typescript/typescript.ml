@@ -264,6 +264,11 @@ let pp_global_with_key table k key r =
   if is_inline_custom r then str (find_custom r)
   else str (Common.pp_global_with_key table k key r)
 
+(* A constructor given the empty name by [Extract Inductive] ([prod] in
+   [ExtrTsBasic]) builds a native tuple, as with OCaml: [[a, b] as const],
+   read [x[0]], the only constructor of its type. *)
+let is_tuple_cons r = is_inline_custom r && String.equal (find_custom r) ""
+
 (* The name a constructor gets in the [tag] field of its values. *)
 let tag_of table r = js_string (Pp.string_of_ppcmds (pp_global table Cons r))
 
@@ -298,6 +303,42 @@ let pp_type_params = function
   | [] -> mt ()
   | l -> str "<" ++ prlist_with_sep (fun () -> str ", ") pr_id l ++ str ">"
 
+(* A type given by [Extract Inductive] (or [Extract Constant] on a type)
+   with parameters is [Name<A, B>], unless its string refers to them by
+   position, [%1], [%2], ...: it is then a type expression, with each
+   [%i] replaced by the i-th type argument, in parentheses when it is a
+   function, union, intersection or [readonly] type. [Extract Inductive prod => "readonly [%1, %2]" [ "" ]]
+   extracts pairs to TypeScript tuples. *)
+let has_placeholder s =
+  let n = String.length s in
+  let rec go i = i + 1 < n && ((s.[i] = '%' && s.[i+1] >= '1' && s.[i+1] <= '9') || go (i + 1)) in
+  go 0
+
+let substitute_placeholders s args =
+  let b = Buffer.create (String.length s) and n = String.length s in
+  let rec go i =
+    if i >= n then ()
+    else if s.[i] = '%' && i + 1 < n && s.[i+1] >= '1' && s.[i+1] <= '9' then begin
+      let j = ref (i + 1) in
+      while !j < n && s.[!j] >= '0' && s.[!j] <= '9' do incr j done;
+      let k = int_of_string (String.sub s (i + 1) (!j - i - 1)) in
+      if k > Array.length args then
+        user_err Pp.(str "Type " ++ str s ++ str " given by Extract refers to %" ++ int k ++
+                     str ", but has only " ++ int (Array.length args) ++ str " parameters.");
+      Buffer.add_string b (wrap_type args.(k - 1));
+      go !j
+    end else (Buffer.add_char b s.[i]; go (i + 1))
+  and wrap_type t =
+    let contains sub =
+      let n = String.length sub in
+      let rec go i = i + n <= String.length t && (String.equal (String.sub t i n) sub || go (i + 1)) in
+      go 0
+    in
+    if contains "=>" || contains " | " || contains " & " || contains "readonly " || contains "unknown /*"
+    then "(" ^ t ^ ")" else t
+  in
+  go 0; Buffer.contents b
+
 let pp_type_with table var t =
   let rec pp_rec = function
     | Tvar i | Tvar' i -> var i
@@ -307,6 +348,9 @@ let pp_type_with table var t =
     | Tglob (gr,l)
         when not (keep_singleton ()) && Rocqlib.check_ref sig_type_name gr.glob ->
           pp_rec (List.hd l)
+    | Tglob (r,l) when is_inline_custom r && has_placeholder (find_custom r) ->
+        let args = Array.of_list (List.map (fun t -> Pp.string_of_ppcmds (pp_rec t)) l) in
+        str (substitute_placeholders (find_custom r) args)
     | Tglob (r,l) ->
         pp_global table Type r ++ str "<" ++
         prlist_with_sep (fun () -> str ", ") pp_rec l ++ str ">"
@@ -456,8 +500,7 @@ let rec pp_expr ctx par e =
   | TLam (params, body) -> pp_lambda ctx params body
   | TLetin _ | TFix _ -> pp_iife ctx e
   | TCons (r, targs, args) -> pp_cons ctx e r targs args
-  | TTuple l ->
-    str "[" ++ prlist_with_sep (fun () -> str "," ++ spc ()) (pp_expr ctx false) l ++ str "]"
+  | TTuple l -> pp_tuple ctx l
   | TCase (_, _, a, br) ->
     (match pp_case_expr ctx a br e.ty with
      | Some pp -> pp
@@ -787,12 +830,14 @@ and pp_switch ctx cast ind a br =
    [ids] naming those of a [Pusual]. *)
 and pp_pattern ctx table ids x pat =
   let field r i x =
+    if is_tuple_cons r then x ++ str "[" ++ int i ++ str "]" else
     match get_record_fields table r with
     | [] -> x ++ str "._" ++ int (i+1)
     | fields -> x ++ str "." ++ pp_field ctx.table r fields i
   in
   let cons_test r nargs x =
-    if is_inline_custom r then
+    if is_tuple_cons r then []
+    else if is_inline_custom r then
       if nargs > 0 then
         user_err Pp.(str "TypeScript extraction: a match on the constructor " ++
                      str (find_custom r) ++ str " given by Extract Inductive needs a match function.")
@@ -815,6 +860,13 @@ and pp_pattern ctx table ids x pat =
   in
   go x pat
 
+(* [as const] gives the literal its tuple type, [readonly [A, B]],
+   where it would otherwise be an array; in parentheses, as [as] binds
+   loosely. *)
+and pp_tuple ctx l =
+  str "([" ++ prlist_with_sep (fun () -> str "," ++ spc ()) (pp_expr ctx false) l ++
+  str "] as const)"
+
 (* A constructor applied to its fields. A user-given one (e.g. via
    [Extract Inductive]) is printed as given, without type arguments,
    and applied to its fields at once when it has some. A coinductive
@@ -824,6 +876,7 @@ and pp_cons ctx e r targs args =
   let c = Mltyping.erase e in
   if is_native_char c then str (js_string (String.make 1 (get_native_char c)))
   else if is_native_string c then str (js_string (get_native_string c))
+  else if is_tuple_cons r then pp_tuple ctx args
   else if List.is_empty args && is_inline_custom r then pp_global ctx.table Cons r
   else
     let targs = if is_inline_custom r then mt () else pp_type_args ctx targs in

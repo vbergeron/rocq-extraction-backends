@@ -30,3 +30,18 @@ export function double(n: bigint): bigint {
   return add(n)(n);
 }
 
+export function getOr(o: bigint | undefined, d: bigint): bigint {
+  return ((((fS: any) => (fN: any) => (o: any) => o === undefined ? fN(undefined) : fS(o))
+             ((n: bigint) => n)
+             ((_: unknown) => d)
+             (o)) as bigint);
+}
+
+export function applyOpt(f: ((_: bigint) => bigint) | undefined,
+  n: bigint): bigint | undefined {
+  return ((((fS: any) => (fN: any) => (o: any) => o === undefined ? fN(undefined) : fS(o))
+             ((g: (_: bigint) => bigint) => ((x: any) => x)(g(n)))
+             ((_: unknown) => undefined)
+             (f)) as bigint | undefined);
+}
+

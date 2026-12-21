@@ -41,6 +41,48 @@
   (action (run python3 ../check_ts.py basic.log))))
 
 (subdir
+ basic_types
+ (rule
+  (targets basic_types.log BasicTypes.ts)
+  (package rocq-extraction-typescript)
+  (deps basic_types.v (package rocq-extraction-typescript))
+  (action
+   (with-outputs-to basic_types.log
+    (run rocq c -q -test-mode -Q ../../../theories/typescript TypeScriptExtraction basic_types.v))))
+
+ (rule
+  (alias runtest)
+  (package rocq-extraction-typescript)
+  (action (diff basic_types.out basic_types.log)))
+
+ (rule
+  (alias runtest)
+  (package rocq-extraction-typescript)
+  (action (diff basic_types.ts BasicTypes.ts)))
+
+ (rule
+  (alias tsc)
+  (package rocq-extraction-typescript)
+  (enabled_if %{bin-available:tsc})
+  (deps ../check_ts.py BasicTypes.ts basic_types.main.ts)
+  (action (run python3 ../check_ts.py BasicTypes.ts basic_types.main.ts)))
+
+ (rule
+  (alias node)
+  (package rocq-extraction-typescript)
+  (enabled_if %{bin-available:node})
+  (deps basic_types.main.ts BasicTypes.ts)
+  (action
+   (with-stdout-to basic_types.main.log
+    (run node --experimental-strip-types --no-warnings basic_types.main.ts))))
+
+ (rule
+  (alias node)
+  (package rocq-extraction-typescript)
+  (enabled_if %{bin-available:node})
+  (action (diff basic_types.main.out basic_types.main.log))))
+
+(subdir
  coinductive
  (rule
   (package rocq-extraction-typescript)

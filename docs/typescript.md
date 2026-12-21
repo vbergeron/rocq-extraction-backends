@@ -273,12 +273,13 @@ directory decides.
 
 In `theories/typescript/`, each one exact, as the Scala ones:
 
-- `ExtrTsBasic.v` (done): `bool` and `sumbool` to `boolean`, with
-  `andb`, `orb`, `implb`, `xorb`, `negb`. Not `option` or `list`:
-  `T | undefined` is not exact for `option (option T)`, and arrays make
-  `cons` linear; both stay as extracted unions. `prod` to
-  `readonly [A, B]` and `unit` are left for later: a tuple type has no
-  name to give `Extract Inductive`, it needs a type alias.
+- `ExtrTsBasic.v` (done): `bool` and `sumbool` to `boolean`, `prod` to
+  `readonly [A, B]` (built `([a, b] as const)`, read `p[0]`), `unit` to
+  `undefined`, with `andb`, `orb`, `implb`, `xorb`, `negb`, `fst`,
+  `snd`. Not `option` or `list`: `T | undefined` is not exact for
+  `option (option T)`, and arrays make `cons` linear; both stay as
+  extracted unions. For the tuple type, a custom type string may refer
+  to its type arguments as `%1`, `%2`, ...
 - `ExtrTsNatBigInt.v`, `ExtrTsZBigInt.v` (done): `nat`, `positive`,
   `N`, `Z` to the native `bigint` (`0n`, `n + 1n`), same semantics as
   the Scala ones (truncated subtraction, division by zero, `Z.div`
@@ -290,7 +291,9 @@ In `theories/typescript/`, each one exact, as the Scala ones:
   tests `nat_bigint` and `z_bigint` compare a run of the extracted code
   with what Rocq computes for the same calls, `Z` on operands past
   2^64.
-- `ExtrTsString.v` (later): `string` and `ascii` to `string`.
+- `ExtrTsString.v` (later): `string` and `ascii` to `string`. They are
+  defined in Stdlib, not Corelib, so this prelude would make the
+  package depend on Stdlib.
 
 ### Tests
 

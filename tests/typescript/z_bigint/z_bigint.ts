@@ -1,7 +1,3 @@
-export type Prod<a, b> =
-  | { readonly tag: "Pair"; readonly _1: a; readonly _2: b };
-export function Pair<a, b>(_1: a, _2: b): Prod<a, b> { return { tag: "Pair", _1, _2 }; }
-
 export type List<a> =
   | { readonly tag: "Nil" }
   | { readonly tag: "Cons"; readonly _1: a; readonly _2: List<a> };
@@ -307,57 +303,50 @@ export function compare0(n: bigint, m: bigint): Comparison {
 
 export const leb: (_: bigint) => (_: bigint) => boolean = a => b => a <= b;
 
-export function pos_div_eucl(a: bigint, b: bigint): Prod<bigint, bigint> {
+export function pos_div_eucl(a: bigint,
+  b: bigint): readonly [bigint, bigint] {
   return ((((fI: any) => (fO: any) => (fH: any) => (p: bigint) => p === 1n ? fH(undefined) : (p & 1n) === 1n ? fI(p >> 1n) : fO(p >> 1n))
              ((a$: bigint) => {
                                 const s = pos_div_eucl(a$, b);
-                                switch (s.tag) {
-                                  case "Pair": {
-                                    const q = s._1;
-                                    const r = s._2;
-                                    const r$: bigint = succ_double(r);
-                                    const s0 = leb(b)(r$);
-                                    switch (s0) {
-                                      case true: return Pair<bigint, bigint>(succ_double(q),
-                                                   sub0(r$)(b));
-                                      case false: return Pair<bigint, bigint>(double(q),
-                                                    r$);
-                                    }
-                                  }
+                                const q = s[0];
+                                const r = s[1];
+                                const r$: bigint = succ_double(r);
+                                const s0 = leb(b)(r$);
+                                switch (s0) {
+                                  case true: return ([succ_double(q),
+                                               sub0(r$)(b)] as const);
+                                  case false: return ([double(q),
+                                                r$] as const);
                                 }
                               })
              ((a$: bigint) => {
                                 const s = pos_div_eucl(a$, b);
-                                switch (s.tag) {
-                                  case "Pair": {
-                                    const q = s._1;
-                                    const r = s._2;
-                                    const r$: bigint = double(r);
-                                    const s0 = leb(b)(r$);
-                                    switch (s0) {
-                                      case true: return Pair<bigint, bigint>(succ_double(q),
-                                                   sub0(r$)(b));
-                                      case false: return Pair<bigint, bigint>(double(q),
-                                                    r$);
-                                    }
-                                  }
+                                const q = s[0];
+                                const r = s[1];
+                                const r$: bigint = double(r);
+                                const s0 = leb(b)(r$);
+                                switch (s0) {
+                                  case true: return ([succ_double(q),
+                                               sub0(r$)(b)] as const);
+                                  case false: return ([double(q),
+                                                r$] as const);
                                 }
                               })
              ((_: unknown) => ((((f0: any) => (fp: any) => (n: bigint) => n === 0n ? f0(undefined) : fp(n))
-                                  ((_: unknown) => Pair<bigint, bigint>(0n,
-                                  ((p: bigint) => p)(1n)))
+                                  ((_: unknown) => ([0n,
+                                  ((p: bigint) => p)(1n)] as const))
                                   ((p: bigint) => {
                                                     return ((((fI: any) => (fO: any) => (fH: any) => (p: bigint) => p === 1n ? fH(undefined) : (p & 1n) === 1n ? fI(p >> 1n) : fO(p >> 1n))
-                                                               ((_: unknown) => Pair<bigint, bigint>(0n,
-                                                               ((p: bigint) => p)(1n)))
-                                                               ((_: unknown) => Pair<bigint, bigint>(0n,
-                                                               ((p: bigint) => p)(1n)))
-                                                               ((_: unknown) => Pair<bigint, bigint>(((p: bigint) => p)(1n),
-                                                               0n))
-                                                               (p)) as Prod<bigint, bigint>);
+                                                               ((_: unknown) => ([0n,
+                                                               ((p: bigint) => p)(1n)] as const))
+                                                               ((_: unknown) => ([0n,
+                                                               ((p: bigint) => p)(1n)] as const))
+                                                               ((_: unknown) => ([((p: bigint) => p)(1n),
+                                                               0n] as const))
+                                                               (p)) as readonly [bigint, bigint]);
                                                   })
-                                  (b)) as Prod<bigint, bigint>))
-             (a)) as Prod<bigint, bigint>);
+                                  (b)) as readonly [bigint, bigint]))
+             (a)) as readonly [bigint, bigint]);
 }
 
 export const lor0: (_: bigint) => (_: bigint) => bigint = a => b => a | b;
@@ -471,204 +460,169 @@ export function of_N(n: bigint): bigint {
              (n)) as bigint);
 }
 
-export function pos_div_eucl0(a: bigint, b: bigint): Prod<bigint, bigint> {
+export function pos_div_eucl0(a: bigint,
+  b: bigint): readonly [bigint, bigint] {
   return ((((fI: any) => (fO: any) => (fH: any) => (p: bigint) => p === 1n ? fH(undefined) : (p & 1n) === 1n ? fI(p >> 1n) : fO(p >> 1n))
              ((a$: bigint) => {
                                 const s = pos_div_eucl0(a$, b);
-                                switch (s.tag) {
-                                  case "Pair": {
-                                    const q = s._1;
-                                    const r = s._2;
-                                    const r$: bigint =
-                                      add0(mul0(((p: bigint) => p)(((p: bigint) => p * 2n)(1n)))(r))(((p: bigint) => p)(1n));
-                                    const s0 = ltb(r$)(b);
-                                    switch (s0) {
-                                      case true: return Pair<bigint, bigint>(mul0(((p: bigint) => p)(((p: bigint) => p * 2n)(1n)))(q),
-                                                   r$);
-                                      case false: return Pair<bigint, bigint>(add0(mul0(((p: bigint) => p)(((p: bigint) => p * 2n)(1n)))(q))(((p: bigint) => p)(1n)),
-                                                    sub1(r$)(b));
-                                    }
-                                  }
+                                const q = s[0];
+                                const r = s[1];
+                                const r$: bigint =
+                                  add0(mul0(((p: bigint) => p)(((p: bigint) => p * 2n)(1n)))(r))(((p: bigint) => p)(1n));
+                                const s0 = ltb(r$)(b);
+                                switch (s0) {
+                                  case true: return ([mul0(((p: bigint) => p)(((p: bigint) => p * 2n)(1n)))(q),
+                                               r$] as const);
+                                  case false: return ([add0(mul0(((p: bigint) => p)(((p: bigint) => p * 2n)(1n)))(q))(((p: bigint) => p)(1n)),
+                                                sub1(r$)(b)] as const);
                                 }
                               })
              ((a$: bigint) => {
                                 const s = pos_div_eucl0(a$, b);
-                                switch (s.tag) {
-                                  case "Pair": {
-                                    const q = s._1;
-                                    const r = s._2;
-                                    const r$: bigint =
-                                      mul0(((p: bigint) => p)(((p: bigint) => p * 2n)(1n)))(r);
-                                    const s0 = ltb(r$)(b);
-                                    switch (s0) {
-                                      case true: return Pair<bigint, bigint>(mul0(((p: bigint) => p)(((p: bigint) => p * 2n)(1n)))(q),
-                                                   r$);
-                                      case false: return Pair<bigint, bigint>(add0(mul0(((p: bigint) => p)(((p: bigint) => p * 2n)(1n)))(q))(((p: bigint) => p)(1n)),
-                                                    sub1(r$)(b));
-                                    }
-                                  }
+                                const q = s[0];
+                                const r = s[1];
+                                const r$: bigint =
+                                  mul0(((p: bigint) => p)(((p: bigint) => p * 2n)(1n)))(r);
+                                const s0 = ltb(r$)(b);
+                                switch (s0) {
+                                  case true: return ([mul0(((p: bigint) => p)(((p: bigint) => p * 2n)(1n)))(q),
+                                               r$] as const);
+                                  case false: return ([add0(mul0(((p: bigint) => p)(((p: bigint) => p * 2n)(1n)))(q))(((p: bigint) => p)(1n)),
+                                                sub1(r$)(b)] as const);
                                 }
                               })
-             ((_: unknown) => ((): Prod<bigint, bigint> => {
+             ((_: unknown) => ((): readonly [bigint, bigint] => {
                                 const s =
                                   leb0(((p: bigint) => p)(((p: bigint) => p * 2n)(1n)))(b);
                                 switch (s) {
-                                  case true: return Pair<bigint, bigint>(0n,
-                                               ((p: bigint) => p)(1n));
-                                  case false: return Pair<bigint, bigint>(((p: bigint) => p)(1n),
-                                                0n);
+                                  case true: return ([0n,
+                                               ((p: bigint) => p)(1n)] as const);
+                                  case false: return ([((p: bigint) => p)(1n),
+                                                0n] as const);
                                 }
                               })())
-             (a)) as Prod<bigint, bigint>);
+             (a)) as readonly [bigint, bigint]);
 }
 
-export function div_eucl(a: bigint, b: bigint): Prod<bigint, bigint> {
+export function div_eucl(a: bigint, b: bigint): readonly [bigint, bigint] {
   return ((((f0: any) => (fp: any) => (fn: any) => (z: bigint) => z === 0n ? f0(undefined) : z > 0n ? fp(z) : fn(-z))
-             ((_: unknown) => Pair<bigint, bigint>(0n,
-             0n))
+             ((_: unknown) => ([0n,
+             0n] as const))
              ((a$: bigint) => {
                                 return ((((f0: any) => (fp: any) => (fn: any) => (z: bigint) => z === 0n ? f0(undefined) : z > 0n ? fp(z) : fn(-z))
-                                           ((_: unknown) => Pair<bigint, bigint>(0n,
-                                           a))
+                                           ((_: unknown) => ([0n,
+                                           a] as const))
                                            ((_: unknown) => pos_div_eucl0(a$,
                                            b))
                                            ((b$: bigint) => {
                                                               const s =
                                                                 pos_div_eucl0(a$,
                                                                 ((p: bigint) => p)(b$));
-                                                              switch (s.tag) {
-                                                                case "Pair": {
-                                                                  const q = s._1;
-                                                                  const r = s._2;
-                                                                  return ((
-                                                                    ((f0: any) => (fp: any) => (fn: any) => (z: bigint) => z === 0n ? f0(undefined) : z > 0n ? fp(z) : fn(-z))
-                                                                    ((_: unknown) => Pair<bigint, bigint>(opp(q),
-                                                                    0n))
-                                                                    ((_: unknown) => Pair<bigint, bigint>(opp(add0(q)(((p: bigint) => p)(1n))),
-                                                                    add0(b)(r)))
-                                                                    ((_: unknown) => Pair<bigint, bigint>(opp(add0(q)(((p: bigint) => p)(1n))),
-                                                                    add0(b)(r)))
-                                                                    (r)) as Prod<bigint, bigint>);
-                                                                }
-                                                              }
+                                                              const q = s[0];
+                                                              const r = s[1];
+                                                              return ((
+                                                                ((f0: any) => (fp: any) => (fn: any) => (z: bigint) => z === 0n ? f0(undefined) : z > 0n ? fp(z) : fn(-z))
+                                                                  ((_: unknown) => ([opp(q),
+                                                                  0n] as const))
+                                                                  ((_: unknown) => ([opp(add0(q)(((p: bigint) => p)(1n))),
+                                                                  add0(b)(r)] as const))
+                                                                  ((_: unknown) => ([opp(add0(q)(((p: bigint) => p)(1n))),
+                                                                  add0(b)(r)] as const))
+                                                                  (r)) as readonly [bigint, bigint]);
                                                             })
-                                           (b)) as Prod<bigint, bigint>);
+                                           (b)) as readonly [bigint, bigint]);
                               })
              ((a$: bigint) => {
                                 return ((((f0: any) => (fp: any) => (fn: any) => (z: bigint) => z === 0n ? f0(undefined) : z > 0n ? fp(z) : fn(-z))
-                                           ((_: unknown) => Pair<bigint, bigint>(0n,
-                                           a))
+                                           ((_: unknown) => ([0n,
+                                           a] as const))
                                            ((_: unknown) => {
                                                               const s =
                                                                 pos_div_eucl0(a$,
                                                                 b);
-                                                              switch (s.tag) {
-                                                                case "Pair": {
-                                                                  const q = s._1;
-                                                                  const r = s._2;
-                                                                  return ((
-                                                                    ((f0: any) => (fp: any) => (fn: any) => (z: bigint) => z === 0n ? f0(undefined) : z > 0n ? fp(z) : fn(-z))
-                                                                    ((_: unknown) => Pair<bigint, bigint>(opp(q),
-                                                                    0n))
-                                                                    ((_: unknown) => Pair<bigint, bigint>(opp(add0(q)(((p: bigint) => p)(1n))),
-                                                                    sub1(b)(r)))
-                                                                    ((_: unknown) => Pair<bigint, bigint>(opp(add0(q)(((p: bigint) => p)(1n))),
-                                                                    sub1(b)(r)))
-                                                                    (r)) as Prod<bigint, bigint>);
-                                                                }
-                                                              }
+                                                              const q = s[0];
+                                                              const r = s[1];
+                                                              return ((
+                                                                ((f0: any) => (fp: any) => (fn: any) => (z: bigint) => z === 0n ? f0(undefined) : z > 0n ? fp(z) : fn(-z))
+                                                                  ((_: unknown) => ([opp(q),
+                                                                  0n] as const))
+                                                                  ((_: unknown) => ([opp(add0(q)(((p: bigint) => p)(1n))),
+                                                                  sub1(b)(r)] as const))
+                                                                  ((_: unknown) => ([opp(add0(q)(((p: bigint) => p)(1n))),
+                                                                  sub1(b)(r)] as const))
+                                                                  (r)) as readonly [bigint, bigint]);
                                                             })
                                            ((b$: bigint) => {
                                                               const s =
                                                                 pos_div_eucl0(a$,
                                                                 ((p: bigint) => p)(b$));
-                                                              switch (s.tag) {
-                                                                case "Pair": {
-                                                                  const q = s._1;
-                                                                  const r = s._2;
-                                                                  return Pair<bigint, bigint>(q,
-                                                                    opp(r));
-                                                                }
-                                                              }
+                                                              const q = s[0];
+                                                              const r = s[1];
+                                                              return ([q,
+                                                                opp(r)] as const);
                                                             })
-                                           (b)) as Prod<bigint, bigint>);
+                                           (b)) as readonly [bigint, bigint]);
                               })
-             (a)) as Prod<bigint, bigint>);
+             (a)) as readonly [bigint, bigint]);
 }
 
 export const div: (_: bigint) => (_: bigint) => bigint = a => b => { if (b === 0n) return 0n; const q = a / b; return a % b !== 0n && (a < 0n) !== (b < 0n) ? q - 1n : q; };
 
 export const modulo: (_: bigint) => (_: bigint) => bigint = a => b => { if (b === 0n) return a; const r = a % b; return r !== 0n && (r < 0n) !== (b < 0n) ? r + b : r; };
 
-export function quotrem(a: bigint, b: bigint): Prod<bigint, bigint> {
+export function quotrem(a: bigint, b: bigint): readonly [bigint, bigint] {
   return ((((f0: any) => (fp: any) => (fn: any) => (z: bigint) => z === 0n ? f0(undefined) : z > 0n ? fp(z) : fn(-z))
-             ((_: unknown) => Pair<bigint, bigint>(0n,
-             0n))
+             ((_: unknown) => ([0n,
+             0n] as const))
              ((a0: bigint) => {
                                 return ((((f0: any) => (fp: any) => (fn: any) => (z: bigint) => z === 0n ? f0(undefined) : z > 0n ? fp(z) : fn(-z))
-                                           ((_: unknown) => Pair<bigint, bigint>(0n,
-                                           a))
+                                           ((_: unknown) => ([0n,
+                                           a] as const))
                                            ((b0: bigint) => {
                                                               const s =
                                                                 pos_div_eucl(a0,
                                                                 ((p: bigint) => p)(b0));
-                                                              switch (s.tag) {
-                                                                case "Pair": {
-                                                                  const q = s._1;
-                                                                  const r = s._2;
-                                                                  return Pair<bigint, bigint>(of_N(q),
-                                                                    of_N(r));
-                                                                }
-                                                              }
+                                                              const q = s[0];
+                                                              const r = s[1];
+                                                              return ([of_N(q),
+                                                                of_N(r)] as const);
                                                             })
                                            ((b0: bigint) => {
                                                               const s =
                                                                 pos_div_eucl(a0,
                                                                 ((p: bigint) => p)(b0));
-                                                              switch (s.tag) {
-                                                                case "Pair": {
-                                                                  const q = s._1;
-                                                                  const r = s._2;
-                                                                  return Pair<bigint, bigint>(opp(of_N(q)),
-                                                                    of_N(r));
-                                                                }
-                                                              }
+                                                              const q = s[0];
+                                                              const r = s[1];
+                                                              return ([opp(of_N(q)),
+                                                                of_N(r)] as const);
                                                             })
-                                           (b)) as Prod<bigint, bigint>);
+                                           (b)) as readonly [bigint, bigint]);
                               })
              ((a0: bigint) => {
                                 return ((((f0: any) => (fp: any) => (fn: any) => (z: bigint) => z === 0n ? f0(undefined) : z > 0n ? fp(z) : fn(-z))
-                                           ((_: unknown) => Pair<bigint, bigint>(0n,
-                                           a))
+                                           ((_: unknown) => ([0n,
+                                           a] as const))
                                            ((b0: bigint) => {
                                                               const s =
                                                                 pos_div_eucl(a0,
                                                                 ((p: bigint) => p)(b0));
-                                                              switch (s.tag) {
-                                                                case "Pair": {
-                                                                  const q = s._1;
-                                                                  const r = s._2;
-                                                                  return Pair<bigint, bigint>(opp(of_N(q)),
-                                                                    opp(of_N(r)));
-                                                                }
-                                                              }
+                                                              const q = s[0];
+                                                              const r = s[1];
+                                                              return ([opp(of_N(q)),
+                                                                opp(of_N(r))] as const);
                                                             })
                                            ((b0: bigint) => {
                                                               const s =
                                                                 pos_div_eucl(a0,
                                                                 ((p: bigint) => p)(b0));
-                                                              switch (s.tag) {
-                                                                case "Pair": {
-                                                                  const q = s._1;
-                                                                  const r = s._2;
-                                                                  return Pair<bigint, bigint>(of_N(q),
-                                                                    opp(of_N(r)));
-                                                                }
-                                                              }
+                                                              const q = s[0];
+                                                              const r = s[1];
+                                                              return ([of_N(q),
+                                                                opp(of_N(r))] as const);
                                                             })
-                                           (b)) as Prod<bigint, bigint>);
+                                           (b)) as readonly [bigint, bigint]);
                               })
-             (a)) as Prod<bigint, bigint>);
+             (a)) as readonly [bigint, bigint]);
 }
 
 export const quot: (_: bigint) => (_: bigint) => bigint = a => b => b === 0n ? 0n : a / b;

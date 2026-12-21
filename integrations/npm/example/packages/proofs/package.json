@@ -1,0 +1,15 @@
+{
+  "name": "@example/proofs",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./generated/*.ts"
+  },
+  "scripts": {
+    "build": "rocq-extract",
+    "dev": "rocq-extract --watch"
+  },
+  "devDependencies": {
+    "@rocq-extraction/extract": "link:../../../extract"
+  }
+}

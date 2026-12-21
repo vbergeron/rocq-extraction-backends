@@ -1,0 +1,15 @@
+{
+  "name": "@example/app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@example/proofs": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "6.0.2"
+  }
+}

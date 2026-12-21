@@ -1,0 +1,15 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "globalDependencies": ["rocq-toolchain.json"],
+  "globalPassThroughEnv": ["OCAMLPATH", "ROCQPATH", "ROCQLIB", "OPAM_SWITCH_PREFIX"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["generated/**", ".rocq-cache/**"]
+    },
+    "dev": {
+      "persistent": true,
+      "cache": false
+    }
+  }
+}

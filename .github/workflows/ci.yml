@@ -127,6 +127,13 @@ jobs:
           npm run build
           npm test
 
+      # A pnpm and turbo workspace using rocq-extract: pnpm alone, then
+      # turbo cold, from its cache without rocq, after a pin change
+      - name: Build the example pnpm workspace
+        run: |
+          npm install -g pnpm@12.30.1
+          integrations/npm/example/check.sh
+
       # Maven Central sometimes answers 429: fetch Mill once, with retries.
       - name: Download Mill
         working-directory: integrations/jvm

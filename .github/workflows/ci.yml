@@ -117,6 +117,16 @@ jobs:
           opam exec -- rocq c -q both_backends.v > both_backends.log 2>&1
           diff both_backends.out both_backends.log
 
+      - name: Test the npm package
+        working-directory: integrations/npm/extract
+        env:
+          ROCQ_INTEGRATION: required
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+          npm test
+
       # Maven Central sometimes answers 429: fetch Mill once, with retries.
       - name: Download Mill
         working-directory: integrations/jvm

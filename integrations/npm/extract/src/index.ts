@@ -1,0 +1,8 @@
+// Rocq to TypeScript extraction, as a build step: compiles a package's
+// `.v` files and writes the extracted `.ts` files.
+export type { Config, ExtractOptions, TheoryRoot } from "./config.ts";
+export { defineConfig, extract } from "./config.ts";
+export type { ExtractResult } from "./extractor.ts";
+export type { Extraction, LoadPath, Logger, Prelude, Problem } from "./model.ts";
+export { RocqError, formatProblem, preludes, silentLogger } from "./model.ts";
+export type { Toolchain } from "./toolchain.ts";

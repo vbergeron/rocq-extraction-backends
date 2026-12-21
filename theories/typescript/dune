@@ -1,0 +1,5 @@
+(rocq.theory
+ (name TypeScriptExtraction)
+ (package rocq-extraction-typescript)
+ (synopsis "TypeScript extraction backend")
+ (plugins rocq-extraction-typescript.plugin))

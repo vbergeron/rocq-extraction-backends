@@ -1,0 +1,9 @@
+val two: Nat = S(S(O()))
+
+
+export const two: Nat = S(S(O()));
+
+
+val two: Nat = S(S(O()))
+
+

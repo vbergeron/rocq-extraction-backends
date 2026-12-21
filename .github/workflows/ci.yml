@@ -17,6 +17,7 @@ env:
   ROCQ_BRANCH: master
   ROCQ_PREFIX: /home/runner/rocq-install
   SCALA_VERSION: 3.7.3
+  TYPESCRIPT_VERSION: 6.0.2
 
 jobs:
   test:
@@ -90,13 +91,31 @@ jobs:
           scalac -version
           opam exec -- dune build @scalac
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install TypeScript
+        run: npm install -g "typescript@$TYPESCRIPT_VERSION"
+
+      - name: Type-check and run the extracted TypeScript code
+        run: |
+          tsc -v
+          opam exec -- dune build @tsc @node
+
       # The build tool plugins (integrations/jvm/), tested against the
       # extractor built above, installed outside the cached Rocq prefix
       - name: Install the extractor for the build tool plugins
         run: |
-          opam exec -- dune install -p rocq-extraction-mltyping,rocq-extraction-scala --prefix "$RUNNER_TEMP/extractor"
+          opam exec -- dune install -p rocq-extraction-mltyping,rocq-extraction-scala,rocq-extraction-typescript --prefix "$RUNNER_TEMP/extractor"
           echo "ROCQPATH=$RUNNER_TEMP/extractor/lib/coq/user-contrib" >> "$GITHUB_ENV"
           echo "OCAMLPATH=$RUNNER_TEMP/extractor/lib:$OCAMLPATH" >> "$GITHUB_ENV"
+
+      - name: Load both backends in one session
+        working-directory: tests/both_backends
+        run: |
+          opam exec -- rocq c -q both_backends.v > both_backends.log 2>&1
+          diff both_backends.out both_backends.log
 
       - name: Test the core and the Mill plugin
         working-directory: integrations/jvm

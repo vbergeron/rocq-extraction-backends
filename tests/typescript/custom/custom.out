@@ -1,0 +1,6 @@
+File "./custom.v", line 40, characters 0-45:
+Warning: Setting extraction output directory by default to
+"/home/user/rocq-extraction-scala/_build/default/tests/typescript/custom".
+Use "Set Extraction Output Directory" or command line option
+"-output-directory" to set a different directory for extracted files to
+appear in. [extraction-default-directory,extraction,default]

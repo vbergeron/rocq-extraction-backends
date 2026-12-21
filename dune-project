@@ -31,3 +31,13 @@
   (rocq-runtime (>= 9.4~))
   (rocq-core (>= 9.4~))
   (rocq-extraction-mltyping (= :version))))
+
+(package
+ (name rocq-extraction-typescript)
+ (synopsis "TypeScript extraction backend for the Rocq Prover")
+ (description
+  "A Rocq plugin adding TypeScript as a target language of extraction: once loaded, `Extraction Language TypeScript` makes the extraction commands produce TypeScript source.")
+ (depends
+  (rocq-runtime (>= 9.4~))
+  (rocq-core (>= 9.4~))
+  (rocq-extraction-mltyping (= :version))))

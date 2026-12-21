@@ -1,9 +1,10 @@
 # rocq-extraction-backends
 
 [Rocq](https://rocq-prover.org) plugins that add target languages for
-extraction. Today: **Scala 3**, in the opam package `rocq-extraction-scala`,
-described below. TypeScript is planned
-([`docs/typescript.md`](docs/typescript.md)).
+extraction: **Scala 3**, in the opam package `rocq-extraction-scala`,
+described below, and **TypeScript**, in `rocq-extraction-typescript`
+(in development, see [TypeScript](#typescript) and
+[`docs/typescript.md`](docs/typescript.md)).
 
 ```coq
 From ScalaExtraction Require Import ScalaExtraction.
@@ -55,6 +56,7 @@ opam pin add rocq-runtime git+https://github.com/rocq-prover/rocq#master
 opam pin add rocq-core git+https://github.com/rocq-prover/rocq#master
 opam pin add rocq-extraction-mltyping git+https://github.com/vbergeron/rocq-extraction-backends
 opam pin add rocq-extraction-scala git+https://github.com/vbergeron/rocq-extraction-backends
+opam pin add rocq-extraction-typescript git+https://github.com/vbergeron/rocq-extraction-backends
 ```
 
 ## Usage
@@ -179,20 +181,73 @@ types extraction cannot express, 5 around `Extract Inductive` match functions. O
 JVM, casts to generic types are not checked at runtime, and casts to class
 types are a single type check.
 
+## TypeScript
+
+Load the plugin with
+`From TypeScriptExtraction Require Import TypeScriptExtraction.`, then
+select TypeScript with `Extraction Language TypeScript.`
+
+```ts
+export type Nat =
+  | { readonly tag: "O" }
+  | { readonly tag: "S"; readonly _1: Nat };
+export function O(): Nat { return { tag: "O" }; }
+export function S(_1: Nat): Nat { return { tag: "S", _1 }; }
+
+export function addNat(n: Nat, m: Nat): Nat {
+  switch (n.tag) {
+    case "O": return m;
+    case "S": {
+      const p = n._1;
+      return S(addNat(p, m));
+    }
+  }
+}
+```
+
+- Each extraction is an ES module, every declaration exported. The code
+  type-checks with `tsc --strict` and runs with Node's type stripping
+  (`--erasableSyntaxOnly`); it needs no runtime library.
+- An inductive type is a union of object types tagged by `tag`, a record
+  an object type with one field per projection; each constructor is a
+  function.
+- Global functions take all their parameters at once (`addNat(a, b)`);
+  function values are curried. A global applied to fewer arguments is
+  wrapped into a curried function.
+- A polymorphic definition without parameters is a function of none
+  (`emptyList<T>()`), as a TypeScript constant cannot have type
+  parameters.
+- Modules are flattened into the file, with clashing names made unique.
+  An apostrophe in a name becomes `$` (`n'` is `n$`).
+- `Extract Inductive` and `Extract Constant` take TypeScript code. A
+  user-given constructor with arguments is applied to them at once, and
+  matching on it needs a match function, whose parameters are best given
+  type `any`:
+  ```coq
+  Extract Inductive bool => "boolean" [ "true" "false" ].
+  Extract Inductive nat => "bigint"
+    [ "0n" "((n: bigint) => n + 1n)" ]
+    "((fO: any) => (fS: any) => (n: bigint) => n === 0n ? fO(undefined) : fS(n - 1n))".
+  ```
+
+Not yet available: preludes like `ExtrScalaBasic` (`ExtrTs*`), and the
+npm integration. See [`docs/typescript.md`](docs/typescript.md).
+
 ## Tests
 
 ```sh
 dune test
 ```
 
-Each test is a directory `tests/scala/<t>/` holding `<t>.v`, which is run with
-`rocq c`, and its expected output: `<t>.scala` when the output is a single
-Scala file, `<t>.out` otherwise (error messages, several extractions). A test
-writing a file with `Extraction "name"` has both: `<t>.out` for the output of
-`rocq c` and `<t>.scala` for `name.scala`. After adding a test (with an empty
-`<t>.out` if it needs one), run `dune build @gen --auto-promote` to
-regenerate `tests/scala/dune.inc`, then `dune test --auto-promote` to record its
-output.
+Each test is a directory `tests/<language>/<t>/` (`scala` or `typescript`)
+holding `<t>.v`, which is run with `rocq c`, and its expected output:
+`<t>.scala` or `<t>.ts` when the output is a single extracted file, `<t>.out`
+otherwise (error messages, several extractions). A test writing a file with
+`Extraction "name"` has both: `<t>.out` for the output of `rocq c` and
+`<t>.scala` (or `<t>.ts`) for the written file. After adding a test (with an
+empty `<t>.out` if it needs one), run `dune build @gen --auto-promote` to
+regenerate `tests/<language>/dune.inc` (see `tests/gen.py`), then
+`dune test --auto-promote` to record its output.
 
 ```sh
 dune build @scalac
@@ -201,16 +256,29 @@ dune build @scalac
 compiles the Scala code extracted by each test with `scalac` (Scala 3). It does
 nothing when `scalac` is not on the `PATH`.
 
+```sh
+dune build @tsc @node
+```
+
+type-checks the TypeScript files extracted by the tests with `tsc`, and runs
+the tests' `<t>.main.ts` scripts with Node, comparing what they print with
+`<t>.main.out`. Each does nothing when `tsc` or `node` is not on the `PATH`.
+
 CI (`.github/workflows/ci.yml`) builds Rocq from `master`, runs the
-tests and compiles their Scala output.
+tests, compiles their Scala output, type-checks and runs their TypeScript
+output, and loads both backends in one session (`tests/both_backends/`).
 
 ## Repository layout
 
 ```
 src/typing/        rocq-extraction-mltyping: type reconstruction, for every backend
 src/scala/         rocq-extraction-scala.plugin: the Scala backend
+src/typescript/    rocq-extraction-typescript.plugin: the TypeScript backend
 theories/scala/    the ScalaExtraction theory: ScalaExtraction.v, ExtrScala*.v
+theories/typescript/ the TypeScriptExtraction theory
 tests/scala/       extraction tests of the Scala backend
+tests/typescript/  extraction tests of the TypeScript backend
+tests/both_backends/ both backends loaded at once (run by CI)
 integrations/jvm/  build tool plugins for Scala builds (Mill), see its README
 docs/              design notes and plans
 ```

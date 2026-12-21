@@ -2,7 +2,7 @@
 
 Plugins running the Scala extraction from Scala builds, so that Rocq
 files sit next to Scala sources and are extracted on every compile. See
-[`docs/build-tool-plugins.md`](../docs/build-tool-plugins.md) for the
+[`docs/build-tool-plugins.md`](../../docs/build-tool-plugins.md) for the
 design.
 
 - `core/`: `rocq-extraction-build-core`, everything that is not specific
@@ -18,7 +18,7 @@ Both are built with Mill (`build.mill`).
 ## Using the Mill plugin
 
 Rocq with `rocq-extraction-scala` must be installed (see the
-[installation](../README.md#installation)).
+[installation](../../README.md#installation)).
 
 ```scala
 //| mvnDeps:

@@ -1,5 +1,5 @@
 (library
  (name mltyping)
- (public_name rocq-extraction-scala.typing)
+ (public_name rocq-extraction-mltyping)
  (synopsis "Type reconstruction for MiniML, independent of the target language")
  (libraries rocq-runtime.plugins.extraction))

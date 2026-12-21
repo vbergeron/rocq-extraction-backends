@@ -1,7 +1,9 @@
-# rocq-extraction-scala
+# rocq-extraction-backends
 
-A [Rocq](https://rocq-prover.org) plugin that adds **Scala 3** as a target
-language for extraction.
+[Rocq](https://rocq-prover.org) plugins that add target languages for
+extraction. Today: **Scala 3**, in the opam package `rocq-extraction-scala`,
+described below. TypeScript is planned
+([`docs/typescript.md`](docs/typescript.md)).
 
 ```coq
 From ScalaExtraction Require Import ScalaExtraction.
@@ -51,6 +53,7 @@ plugin:
 ```sh
 opam pin add rocq-runtime git+https://github.com/rocq-prover/rocq#master
 opam pin add rocq-core git+https://github.com/rocq-prover/rocq#master
+opam pin add rocq-extraction-mltyping git+https://github.com/vbergeron/rocq-extraction-backends
 opam pin add rocq-extraction-scala git+https://github.com/vbergeron/rocq-extraction-backends
 ```
 
@@ -182,13 +185,13 @@ types are a single type check.
 dune test
 ```
 
-Each test is a directory `tests/<t>/` holding `<t>.v`, which is run with
+Each test is a directory `tests/scala/<t>/` holding `<t>.v`, which is run with
 `rocq c`, and its expected output: `<t>.scala` when the output is a single
 Scala file, `<t>.out` otherwise (error messages, several extractions). A test
 writing a file with `Extraction "name"` has both: `<t>.out` for the output of
 `rocq c` and `<t>.scala` for `name.scala`. After adding a test (with an empty
 `<t>.out` if it needs one), run `dune build @gen --auto-promote` to
-regenerate `tests/dune.inc`, then `dune test --auto-promote` to record its
+regenerate `tests/scala/dune.inc`, then `dune test --auto-promote` to record its
 output.
 
 ```sh
@@ -200,6 +203,20 @@ nothing when `scalac` is not on the `PATH`.
 
 CI (`.github/workflows/ci.yml`) builds Rocq from `master`, runs the
 tests and compiles their Scala output.
+
+## Repository layout
+
+```
+src/typing/        rocq-extraction-mltyping: type reconstruction, for every backend
+src/scala/         rocq-extraction-scala.plugin: the Scala backend
+theories/scala/    the ScalaExtraction theory: ScalaExtraction.v, ExtrScala*.v
+tests/scala/       extraction tests of the Scala backend
+integrations/jvm/  build tool plugins for Scala builds (Mill), see its README
+docs/              design notes and plans
+```
+
+Each language has its own directory under `src/`, `theories/`, `tests/`
+and `integrations/`.
 
 ## License
 

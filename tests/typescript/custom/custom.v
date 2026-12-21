@@ -8,6 +8,7 @@
 From TypeScriptExtraction Require Import TypeScriptExtraction.
 
 Extraction Language TypeScript.
+Set Extraction Output Directory ".".
 
 Extract Inductive bool => "boolean" [ "true" "false" ].
 Extract Inductive nat => "bigint"

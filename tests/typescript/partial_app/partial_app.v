@@ -8,6 +8,7 @@
 From TypeScriptExtraction Require Import TypeScriptExtraction.
 
 Extraction Language TypeScript.
+Set Extraction Output Directory ".".
 
 Fixpoint add (n m : nat) : nat :=
   match n with

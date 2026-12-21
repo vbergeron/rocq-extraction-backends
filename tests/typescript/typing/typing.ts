@@ -120,7 +120,9 @@ export function sigEx(n: Nat): Nat {
   return n;
 }
 
-export const sigVal: (_: Nat) => Nat = sigEx;
+export function sigVal(x: Nat): Nat {
+  return sigEx(x);
+}
 
 export type Pair0<a, b> = { readonly pfst: a; readonly psnd: b };
 export function MkPair<a, b>(pfst: a, psnd: b): Pair0<a, b> { return { pfst, psnd }; }

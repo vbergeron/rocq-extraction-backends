@@ -230,8 +230,22 @@ export function addNat(n: Nat, m: Nat): Nat {
     "((fO: any) => (fS: any) => (n: bigint) => n === 0n ? fO(undefined) : fS(n - 1n))".
   ```
 
-Not yet available: preludes like `ExtrScalaBasic` (`ExtrTs*`), and the
-npm integration. See [`docs/typescript.md`](docs/typescript.md).
+- A definition that extraction reduces to another function
+  (`Definition f a b := g a b` becomes `f := g`) is expanded back:
+  `f(a, b)` is called the same way however it is written.
+- Preludes, as for Scala, each one exact:
+  - `From TypeScriptExtraction Require Import ExtrTsBasic.` extracts
+    `bool` and `sumbool` to `boolean`, with `andb`, `orb`, `implb`,
+    `xorb` and `negb` as TypeScript's operators.
+  - `ExtrTsNatBigInt` extracts `nat` to `bigint`, and `ExtrTsZBigInt`
+    does the same for `positive`, `N` and `Z`, with their operations
+    as `bigint`'s (`Z.div` and `Z.modulo` rounding down, as Rocq's).
+    Both re-export `ExtrTsBasic`. Extraction still emits, unused, the
+    helpers that the replaced operations refer to; a bundler drops
+    them.
+
+Not yet available: the npm integration. See
+[`docs/typescript.md`](docs/typescript.md).
 
 ## Tests
 
@@ -260,9 +274,9 @@ nothing when `scalac` is not on the `PATH`.
 dune build @tsc @node
 ```
 
-type-checks the TypeScript files extracted by the tests with `tsc`, and runs
-the tests' `<t>.main.ts` scripts with Node, comparing what they print with
-`<t>.main.out`. Each does nothing when `tsc` or `node` is not on the `PATH`.
+type-checks the TypeScript files extracted by the tests with `tsc`, along with
+the tests' `<t>.main.ts` scripts, and runs those with Node, comparing what they
+print with `<t>.main.out`. Each does nothing when `tsc` or `node` is not on the `PATH`.
 
 CI (`.github/workflows/ci.yml`) builds Rocq from `master`, runs the
 tests, compiles their Scala output, type-checks and runs their TypeScript

@@ -67,6 +67,10 @@ for t in tests:
   (package {package})
   (action (diff {expected} {actual})))""")
     if checked:
+        # A runtime test's main file is checked along with the file it imports.
+        main = f"{t}.main.ts"
+        if file and checked == file and os.path.exists(f"{t}/{main}"):
+            checked = f"{checked} {main}"
         rules.append(f"""
  (rule
   (alias {alias})

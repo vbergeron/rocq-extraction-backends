@@ -1,8 +1,9 @@
 # Plan: TypeScript extraction and its npm integration
 
 Status: Phase 0 (the per-language layout and `rocq-extraction-mltyping`)
-is done. Phase 1 steps 1 to 5 and 7 are done (the backend, its tests, the
-README); step 6 (preludes) is next, then Phase 2.
+is done. Phase 1 is done: the backend, its tests, the README, and the
+`ExtrTsBasic`, `ExtrTsNatBigInt` and `ExtrTsZBigInt` preludes. Phase 2 is
+next.
 
 ## Goal
 
@@ -272,15 +273,23 @@ directory decides.
 
 In `theories/typescript/`, each one exact, as the Scala ones:
 
-- `ExtrTsBasic.v`: `bool` to `boolean`, `unit` to `void`/`undefined`,
-  `prod` to `readonly [A, B]`, `sumbool` to `boolean`, with `andb`,
-  `orb`, `negb`, `fst`, `snd`. Not `option` or `list`: `T | undefined`
-  is not exact for `option (option T)`, and arrays make `cons` linear;
-  both stay as extracted unions.
-- `ExtrTsNatBigInt.v`, `ExtrTsZBigInt.v`: `nat`, `positive`, `N`, `Z` to
-  the native `bigint` (`0n`, `n + 1n`), same semantics as the Scala ones
-  (truncated subtraction, division by zero, `Z.div` rounding down).
-  Requires `target` ES2020 or later.
+- `ExtrTsBasic.v` (done): `bool` and `sumbool` to `boolean`, with
+  `andb`, `orb`, `implb`, `xorb`, `negb`. Not `option` or `list`:
+  `T | undefined` is not exact for `option (option T)`, and arrays make
+  `cons` linear; both stay as extracted unions. `prod` to
+  `readonly [A, B]` and `unit` are left for later: a tuple type has no
+  name to give `Extract Inductive`, it needs a type alias.
+- `ExtrTsNatBigInt.v`, `ExtrTsZBigInt.v` (done): `nat`, `positive`,
+  `N`, `Z` to the native `bigint` (`0n`, `n + 1n`), same semantics as
+  the Scala ones (truncated subtraction, division by zero, `Z.div`
+  rounding down). Requires `target` ES2020 or later. `ExtrTsZBigInt`
+  covers the operations `Corelib` defines; the ones only `Stdlib`
+  defines (`Z.abs`, `Z.succ`, ...) extract from their definitions.
+  Extraction still emits the helpers the replaced operations refer to
+  (`add_carry`, `div_eucl`, ...), unused: a bundler drops them. The
+  tests `nat_bigint` and `z_bigint` compare a run of the extracted code
+  with what Rocq computes for the same calls, `Z` on operands past
+  2^64.
 - `ExtrTsString.v` (later): `string` and `ascii` to `string`.
 
 ### Tests

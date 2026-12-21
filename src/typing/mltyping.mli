@@ -102,6 +102,10 @@ val erase : texpr -> ml_ast
     abbreviations and singleton inductives. *)
 val eq_type : env -> ml_type -> ml_type -> bool
 
+(** The domain and codomain of a function type, type abbreviations
+    expanded; [None] when it is not one. *)
+val arrow_parts : env -> ml_type -> (ml_type * ml_type) option
+
 (** For debugging. *)
 val pr_type : ml_type -> Pp.t
 val pr_texpr : texpr -> Pp.t

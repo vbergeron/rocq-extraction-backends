@@ -1,7 +1,8 @@
 # Plan: TypeScript extraction and its npm integration
 
 Status: Phase 0 (the per-language layout and `rocq-extraction-mltyping`)
-is done; Phase 1 is not started.
+is done. Phase 1 steps 1 to 5 and 7 are done (the backend, its tests, the
+README); step 6 (preludes) is next, then Phase 2.
 
 ## Goal
 
@@ -154,26 +155,27 @@ that way.
 
 | MiniML | TypeScript | Notes |
 |---|---|---|
-| Inductive type | Discriminated union on a `tag` string field, plus one constructor function (or constant) per constructor | `readonly` fields `_1`, `_2`, ... as in Scala. Type parameters become generics. |
-| Record | Object type with named fields; projections as field access | |
+| Inductive type | Discriminated union on a `tag` string field (the constructor's name), plus one constructor function per constructor, nullary ones included (`O()`) | `readonly` fields `_1`, `_2`, ... as in Scala. Type parameters become generics. A nullary constructor is a function, not a constant, so that a polymorphic one (`Nil<T>()`) has its type arguments. |
+| Record | Object type with named fields, no `tag`; projections as field access | |
 | Singleton inductive | The type of its only field, as in Scala (`singleton_keep` test) | |
-| `match` | `switch (x.tag)` with `return` in statement position (function bodies, the common case); an immediately applied arrow function `(() => { switch ... })()` elsewhere | TypeScript has no match expression. Exhaustiveness: a `default` branch calling a `__absurd` helper, so `tsc --strict` does not report a missing return. |
-| Top-level definition | `export function` (generic: `function f<A>(...)`); a non-function value: `export const` | |
+| `match` | `switch (x.tag)` with `return` in statement position (function bodies, the common case); an immediately applied arrow function `((): T => { switch ... })()` elsewhere | TypeScript has no match expression. A `switch` on the tag of a union is exhaustive for `tsc`, so no default branch is needed; a `_` branch is the `default`. A scrutinee that is not a variable is bound to a `const` first (and forced, when coinductive). Nested patterns: nested `switch`es (extraction's own). Other patterns: an `if` chain ending with a `throw`. On user-given nullary constructors (`true`, `false`): `switch (x)` on them. |
+| Top-level definition | `export function` (generic: `function f<A>(...)`); a non-function value: `export const`; a polymorphic one without parameters: `export function f<A>(): T`, called `f<A>()` | A TypeScript constant cannot have type parameters. |
 | Multi-argument global function | Uncurried: `function f(a: A, b: B): C`, called `f(a, b)` | See "Decisions: application". |
 | `let rec` / local `fix` | Inner `function` declarations (hoisted, so mutual recursion works) | |
-| Coinductive types, `lazy` | A `RocqLazy<T>` class emitted in the file when used, as Scala does | |
+| Coinductive types, `lazy` | A `RocqLazy<T>` class (exported: the types refer to it) emitted in the file when used, as Scala does. `Stream<a>` is `RocqLazy<__Stream<a>>`; a constructor is delayed, `new RocqLazy(() => Scons(...))`, and forced, `s.force()`, by a match | |
 | `Tdummy` / `MLdummy` | Type `undefined`; the value `const __: undefined = undefined`, emitted in the file when used | As Scala's `Unit` and `val __ : Unit = ()`. No runtime library. |
 | `TCoerce` from `Mltyping` | `(e as unknown as T)`, left out when the type of `e` is already assignable to `T` | As Scala's `.asInstanceOf[T]` and its `subtype` check. |
 | `Tunknown`, `Taxiom` | `unknown` | See "Decisions: unknown types". |
-| `MLexn`, `MLaxiom` | `__fail("...")` helper that throws | |
+| `MLexn`, `MLaxiom` | `throw new Error("...")` in statement position, `(() => { throw ... })()` elsewhere | No helper. A top-level axiom throws when the module is loaded, as with OCaml extraction. |
 | Modules, applied functors | Flattened into the file, as in Scala | See "Decisions: modules". |
 | Unapplied functors, module types | Discarded, as in Scala | |
 | `char`, `string` (`char_type`, `string_type`) | `string`, `string` | |
 
 Identifiers: TypeScript and JavaScript reserved words (and strict-mode
 ones: `let`, `yield`, `static`, `implements`, ...) go into `keywords`;
-`'` is not allowed in identifiers and is renamed as the Scala backend
-does for its own illegal characters. Type and value namespaces are
+`'` is not allowed in identifiers and becomes `$` (`n'` is `n$`). No
+Rocq identifier contains `$`, so this creates no clash and needs no
+renaming pass, unlike the Scala backend. Type and value namespaces are
 separate in TypeScript, so a type `Nat` and a constructor `Nat` do not
 clash, but constructors and functions share the value namespace.
 
@@ -303,10 +305,19 @@ The Scala test harness, parameterized by language:
   preludes).
 
 CI: `actions/setup-node`, `npm install -g typescript@<pinned>`, then
-`dune build @tsc`, after the existing Scala steps in the same job (Rocq
-is built once).
+`dune build @tsc @node`, after the existing Scala steps in the same job
+(Rocq is built once).
+
+Done: `check_ts.py` also passes `--erasableSyntaxOnly --isolatedModules`,
+so that the output stays runnable by Node's type stripping. Runtime tests
+are `<t>.main.ts` scripts importing the file a test writes
+(`partial_app`, `custom`). The test loading both backends lives in
+`tests/both_backends/` and is run by CI against the installed packages:
+as a dune test, it would belong to one package and need the other.
 
 ### Phase 1 steps
+
+Steps 1 to 5 and 7 are done, in one pull request.
 
 1. Skeleton: `src/typescript/`, `theories/typescript/`, empty printer
    that registers the language; a test showing `Extraction Language

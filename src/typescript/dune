@@ -1,0 +1,8 @@
+(library
+ (name extraction_typescript_plugin)
+ (public_name rocq-extraction-typescript.plugin)
+ (synopsis "TypeScript extraction backend")
+ (libraries rocq-runtime.plugins.extraction rocq-extraction-mltyping))
+
+(rocq.pp
+ (modules g_typescript_extraction))

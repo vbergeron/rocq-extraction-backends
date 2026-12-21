@@ -200,6 +200,13 @@ let rec as_arrow env t = match repr t with
     Some (a, b)
   | t -> Option.bind (expand env t) (as_arrow env)
 
+(* Same as [as_arrow], without binding a meta variable: for the types
+   of a typed term, where none is left. *)
+let rec arrow_parts env t = match repr t with
+  | Tarr (a, b) -> Some (a, b)
+  | Tmeta _ -> None
+  | t -> Option.bind (expand env t) (arrow_parts env)
+
 (*S Generalization. *)
 
 (* The last [Tvar' k] in use: the definition's own type parameters,

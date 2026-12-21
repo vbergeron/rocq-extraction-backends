@@ -1,0 +1,11 @@
+(include dune.inc)
+
+(rule
+ (alias gen)
+ (deps (glob_files_rec *.v) (glob_files_rec *.out) (glob_files_rec *.main.ts) ../gen.py)
+ (action
+  (with-stdout-to dune.inc.gen (run python3 ../gen.py typescript))))
+
+(rule
+ (alias gen)
+ (action (diff dune.inc dune.inc.gen)))

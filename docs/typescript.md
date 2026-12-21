@@ -1,6 +1,7 @@
 # Plan: TypeScript extraction and its npm integration
 
-Status: not started.
+Status: Phase 0 (the per-language layout and `rocq-extraction-mltyping`)
+is done; Phase 1 is not started.
 
 ## Goal
 
@@ -87,7 +88,7 @@ tests/
   scala/         today's tests/
   typescript/    new
 integrations/
-  jvm/           today's core/ and mill-plugin/ (sbt plugin later)
+  jvm/           today's Mill build: core/, mill-plugin/ (sbt plugin later)
   npm/           new, see Part 2
 docs/
 ```
@@ -102,7 +103,7 @@ Three opam packages, declared in `dune-project`:
 | `rocq-extraction-scala` | Scala backend and `ScalaExtraction` theory | `rocq-extraction-mltyping` |
 | `rocq-extraction-typescript` | TypeScript backend and `TypeScriptExtraction` theory | `rocq-extraction-mltyping` |
 
-`Mltyping` is today the library `rocq-extraction-scala.typing`. It moves
+`Mltyping` was the library `rocq-extraction-scala.typing`. It moved
 to its own package because the TypeScript backend needs it too (TypeScript
 is statically typed, so it has the same problem as Scala: extraction
 leaves most nodes untyped). A TypeScript user should not have to install
@@ -115,8 +116,8 @@ published package, and a user of one language gets the other.
 ### Phase 0 steps (no behaviour change)
 
 1. Move `src/*` to `src/scala/`, `theories/*` to `theories/scala/`,
-   `tests/*` to `tests/scala/`, `integrations/{core,mill-plugin,...}` to
-   `integrations/jvm/`. Fix the relative paths (`-Q ../../theories` in
+   `tests/*` to `tests/scala/`, everything in `integrations/` (the whole
+   Mill build) to `integrations/jvm/`. Fix the relative paths (`-Q ../../theories` in
    `tests/gen.py`, `working-directory` in CI, links in READMEs and docs).
 2. Split `rocq-extraction-mltyping` out of `rocq-extraction-scala`: new
    `public_name`, new `(package ...)` stanza, the Scala plugin's
@@ -407,9 +408,10 @@ requires `TypeScriptExtraction`; on failure, explain
 
 ### Publishing
 
-npm scope `@rocq-extraction` (to be claimed), versions read from
-`integrations/VERSION` like the JVM artifacts. Publishing from CI on a
-tag, later.
+npm scope `@rocq-extraction` (to be claimed). The npm packages have
+their own version, independent of `integrations/jvm/VERSION` (the Mill
+build, moved there in Phase 0, reads it from its own workspace).
+Publishing from CI on a tag, later.
 
 ### Phase 2 steps
 

@@ -11,6 +11,9 @@
 #
 # The Scala code is also compiled with scalac (alias scalac, only when
 # scalac is installed). Run with `dune build @gen --auto-promote`.
+#
+# Every rule belongs to the package rocq-extraction-scala, so that
+# `dune build -p` of another package of the repository leaves them out.
 import glob, os, re
 
 tests = sorted(os.path.dirname(f) for f in glob.glob("*/*.v")
@@ -31,18 +34,21 @@ for t in tests:
     print(f"""(subdir
  {t}
  (rule{targets}
+  (package rocq-extraction-scala)
   (deps {t}.v (package rocq-extraction-scala))
   (action
    (with-outputs-to {t}.log
-    (run rocq c -q -test-mode -Q ../../theories ScalaExtraction {t}.v))))""")
+    (run rocq c -q -test-mode -Q ../../../theories/scala ScalaExtraction {t}.v))))""")
     for expected, actual in diffs:
         print(f"""
  (rule
   (alias runtest)
+  (package rocq-extraction-scala)
   (action (diff {expected} {actual})))""")
     print(f"""
  (rule
   (alias scalac)
+  (package rocq-extraction-scala)
   (enabled_if %{{bin-available:scalac}})
   (deps ../check_scala.py {scala})
   (action (run python3 ../check_scala.py {scala}))))

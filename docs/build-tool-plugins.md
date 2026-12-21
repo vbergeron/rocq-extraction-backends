@@ -1,6 +1,6 @@
 # Plan: sbt and Mill plugins for Scala extraction
 
-Status: the core and the Mill plugin are started in `integrations/`
+Status: the core and the Mill plugin are started in `integrations/jvm/`
 (declarative extractions, main modules, `RocqModule` dependencies); the
 sbt plugin is not.
 
@@ -39,9 +39,9 @@ Facts about this repository that shape the design:
   `rocq-extraction-scala` installed, and check that it does (see
   "Toolchain").
 - `Extraction "Name" ...` writes `Name.scala` holding one `object Name`
-  (`src/scala.ml`, `file_naming`/`preamble`); `Name` must be a valid Scala
+  (`src/scala/scala.ml`, `file_naming`/`preamble`); `Name` must be a valid Scala
   identifier. `Set Extraction Output Directory` decides where the file goes
-  (`tests/filename/filename.v`).
+  (`tests/scala/filename/filename.v`).
 - `Set Extraction Scala Package "a.b"` and
   `Set Extraction Scala Pure Functions` are ordinary options, so a
   generated `.v` file can set them per extraction.
@@ -255,7 +255,7 @@ Mill build for the core and the Mill plugin, an sbt build for the sbt
 plugin.
 
 ```
-integrations/
+integrations/jvm/
   build.mill              # Mill build: core + Mill plugin
   core/                   # rocq-extraction-build-core
     src/                  #   shared sources, valid Scala 2.12 and 3
@@ -275,7 +275,7 @@ integrations/
   Unit tests (munit) for the `rocq dep` parser, toposort, driver
   generation, output sync and error parsing, with fake `rocq` executables
   where a process is needed.
-- **Mill build** (`integrations/build.mill`): `core` as a cross module
+- **Mill build** (`integrations/jvm/build.mill`): `core` as a cross module
   over Scala 3 (published, used by the Mill plugin) and 2.12 (compiled and
   tested only, never published: it guards the sources against Scala 3
   only syntax, which would otherwise break only the sbt build).
@@ -284,7 +284,7 @@ integrations/
   `mill-testkit` integration tests over `examples/mill` and smaller test
   projects. Both artifacts are published to Maven Central with Mill's
   `SonatypeCentralPublishModule`.
-- **sbt build** (`integrations/sbt-plugin`): one project with
+- **sbt build** (`integrations/jvm/sbt-plugin`): one project with
   `sbtPlugin := true`. It compiles the core's sources directly
   (`Compile / unmanagedSourceDirectories += baseDirectory.value / ".." / "core" / "src"`)
   instead of depending on a published core: no Scala 2.12 core artifact,
@@ -293,7 +293,7 @@ integrations/
   self-contained. Tested with `scripted` over `src/sbt-test/` and
   `examples/sbt`; published with `sbt-ci-release`.
 - Both builds read the version from one place (a `VERSION` file in
-  `integrations/`, or the git tag `integrations-vX.Y.Z`), so a release
+  `integrations/jvm/`, or the git tag `integrations-vX.Y.Z`), so a release
   publishes the core, the Mill plugin and the sbt plugin with the same
   version, independently of the opam package's version. The README
   documents which plugin versions go with which extractor versions (the

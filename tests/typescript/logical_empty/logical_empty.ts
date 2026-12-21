@@ -14,6 +14,8 @@ export function absurd<t1>(__x1: Void): t1 {
   throw new Error("absurd case");
 }
 
-export const fromVoid: (_: Void) => Nat = absurd<Nat>;
+export function fromVoid(x: Void): Nat {
+  return absurd<Nat>(x);
+}
 
 

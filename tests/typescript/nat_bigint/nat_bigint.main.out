@@ -1,0 +1,20 @@
+fact 0: 1
+fact 5: 120
+fact 6: 720
+nops 7 3: [10, 4, 21, 2, 1, 343, 7, 3, 1]
+nops 3 7: [10, 0, 21, 0, 3, 2187, 7, 3, 1]
+nops 7 0: [7, 7, 0, 0, 7, 1, 7, 0, 7]
+nops 0 0: [0, 0, 0, 0, 0, 1, 0, 0, 0]
+nops 4 6: [10, 0, 24, 0, 4, 4096, 6, 4, 2]
+nunops 0: [1, 0, 0, 0, 0]
+nunops 1: [2, 0, 2, 1, 0]
+nunops 7: [8, 6, 14, 49, 3]
+nunops 10: [11, 9, 20, 100, 5]
+ntests 3 3: [true, true, false, false, true]
+ntests 3 4: [false, true, true, false, true]
+ntests 4 3: [false, false, false, true, false]
+ntests 0 1: [false, true, true, true, false]
+btests true true: [true, true, true, false, false, true]
+btests true false: [false, true, false, true, false, false]
+btests false true: [false, true, true, true, true, false]
+btests false false: [false, false, true, false, true, true]

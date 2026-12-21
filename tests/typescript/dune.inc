@@ -85,8 +85,8 @@
   (alias tsc)
   (package rocq-extraction-typescript)
   (enabled_if %{bin-available:tsc})
-  (deps ../check_ts.py Custom.ts)
-  (action (run python3 ../check_ts.py Custom.ts)))
+  (deps ../check_ts.py Custom.ts custom.main.ts)
+  (action (run python3 ../check_ts.py Custom.ts custom.main.ts)))
 
  (rule
   (alias node)
@@ -293,6 +293,48 @@
   (action (run python3 ../check_ts.py mutual_ind.log))))
 
 (subdir
+ nat_bigint
+ (rule
+  (targets nat_bigint.log NatBigInt.ts)
+  (package rocq-extraction-typescript)
+  (deps nat_bigint.v (package rocq-extraction-typescript))
+  (action
+   (with-outputs-to nat_bigint.log
+    (run rocq c -q -test-mode -Q ../../../theories/typescript TypeScriptExtraction nat_bigint.v))))
+
+ (rule
+  (alias runtest)
+  (package rocq-extraction-typescript)
+  (action (diff nat_bigint.out nat_bigint.log)))
+
+ (rule
+  (alias runtest)
+  (package rocq-extraction-typescript)
+  (action (diff nat_bigint.ts NatBigInt.ts)))
+
+ (rule
+  (alias tsc)
+  (package rocq-extraction-typescript)
+  (enabled_if %{bin-available:tsc})
+  (deps ../check_ts.py NatBigInt.ts nat_bigint.main.ts)
+  (action (run python3 ../check_ts.py NatBigInt.ts nat_bigint.main.ts)))
+
+ (rule
+  (alias node)
+  (package rocq-extraction-typescript)
+  (enabled_if %{bin-available:node})
+  (deps nat_bigint.main.ts NatBigInt.ts)
+  (action
+   (with-stdout-to nat_bigint.main.log
+    (run node --experimental-strip-types --no-warnings nat_bigint.main.ts))))
+
+ (rule
+  (alias node)
+  (package rocq-extraction-typescript)
+  (enabled_if %{bin-available:node})
+  (action (diff nat_bigint.main.out nat_bigint.main.log))))
+
+(subdir
  partial_app
  (rule
   (targets partial_app.log PartialApp.ts)
@@ -316,8 +358,8 @@
   (alias tsc)
   (package rocq-extraction-typescript)
   (enabled_if %{bin-available:tsc})
-  (deps ../check_ts.py PartialApp.ts)
-  (action (run python3 ../check_ts.py PartialApp.ts)))
+  (deps ../check_ts.py PartialApp.ts partial_app.main.ts)
+  (action (run python3 ../check_ts.py PartialApp.ts partial_app.main.ts)))
 
  (rule
   (alias node)
@@ -459,4 +501,46 @@
   (enabled_if %{bin-available:tsc})
   (deps ../check_ts.py wildcards.log)
   (action (run python3 ../check_ts.py wildcards.log))))
+
+(subdir
+ z_bigint
+ (rule
+  (targets z_bigint.log ZBigInt.ts)
+  (package rocq-extraction-typescript)
+  (deps z_bigint.v (package rocq-extraction-typescript))
+  (action
+   (with-outputs-to z_bigint.log
+    (run rocq c -q -test-mode -Q ../../../theories/typescript TypeScriptExtraction z_bigint.v))))
+
+ (rule
+  (alias runtest)
+  (package rocq-extraction-typescript)
+  (action (diff z_bigint.out z_bigint.log)))
+
+ (rule
+  (alias runtest)
+  (package rocq-extraction-typescript)
+  (action (diff z_bigint.ts ZBigInt.ts)))
+
+ (rule
+  (alias tsc)
+  (package rocq-extraction-typescript)
+  (enabled_if %{bin-available:tsc})
+  (deps ../check_ts.py ZBigInt.ts z_bigint.main.ts)
+  (action (run python3 ../check_ts.py ZBigInt.ts z_bigint.main.ts)))
+
+ (rule
+  (alias node)
+  (package rocq-extraction-typescript)
+  (enabled_if %{bin-available:node})
+  (deps z_bigint.main.ts ZBigInt.ts)
+  (action
+   (with-stdout-to z_bigint.main.log
+    (run node --experimental-strip-types --no-warnings z_bigint.main.ts))))
+
+ (rule
+  (alias node)
+  (package rocq-extraction-typescript)
+  (enabled_if %{bin-available:node})
+  (action (diff z_bigint.main.out z_bigint.main.log))))
 

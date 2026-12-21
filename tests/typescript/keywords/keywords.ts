@@ -8,7 +8,9 @@ export function val(n: Nat): Nat {
   return n;
 }
 
-export const type0: (_: Nat) => Nat = val;
+export function type0(x: Nat): Nat {
+  return val(x);
+}
 
 export function toString(this0: Nat): Nat {
   return S(this0);

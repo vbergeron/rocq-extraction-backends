@@ -167,6 +167,38 @@ let kind_of_typed typ def = match def.node with
   | TLam (params, _) -> Fun (List.length params)
   | _ -> if type_maxvar typ > 0 then Thunk else Value
 
+(* Extraction eta-reduces [Definition f a b := g a b] to [f := g]: [f]
+   would then be a curried constant, called [f(a)(b)], where the same
+   definition written otherwise is a function called [f(a, b)]. A body
+   of arrow type that is a global, or a global applied to variables
+   and constants (cheap to evaluate again at each call), is expanded
+   back to as many parameters as its type has arrows. *)
+let rec eta_arity tenv typ = match Mltyping.arrow_parts tenv typ with
+  | Some (_, t) -> 1 + eta_arity tenv t
+  | None -> 0
+
+let eta_expand tenv typ body =
+  let rec atom = function
+    | MLrel _ | MLglob _ | MLdummy _ -> true
+    | MLcons (_, _, []) -> true
+    | MLmagic a -> atom a
+    | _ -> false
+  in
+  let cheap = match body with
+    | MLglob _ -> true
+    | MLapp (MLglob _, args) -> List.for_all atom args
+    | _ -> false
+  in
+  let n = if cheap then eta_arity tenv typ else 0 in
+  if Int.equal n 0 then body
+  else
+    let args = List.init n (fun i -> MLrel (n - i)) in
+    let body = match ast_lift n body with
+      | MLapp (f, l) -> MLapp (f, l @ args)
+      | f -> MLapp (f, args)
+    in
+    named_lams (List.init n (fun _ -> Id (Id.of_string "x"))) body
+
 let register_structure (s : ml_structure) =
   let tenv = Mltyping.env_of_structure s in
   let kinds = ref Refmap'.empty and defs = ref Refmap'.empty in
@@ -175,7 +207,7 @@ let register_structure (s : ml_structure) =
     else if is_custom r then
       kinds := Refmap'.add r (if type_maxvar typ > 0 then Thunk else Value) !kinds
     else begin
-      let def = type_definition tenv typ body in
+      let def = type_definition tenv typ (eta_expand tenv typ body) in
       kinds := Refmap'.add r (kind_of_typed typ def) !kinds;
       defs := Refmap'.add r def !defs
     end
@@ -604,7 +636,7 @@ and pp_case_expr ctx a br ty =
 
 (* A user-given match function, applied to one function per branch,
    then to the scrutinee, each in its own parentheses (the match
-   function is curried); its result is cast to the type of the match.
+   function is curried), all on one line or one per line; its result is cast to the type of the match.
    As for any [Extract] replacement, the match function itself must be
    given parenthesized. Its parameters are best given type [any]: the
    branches are passed as they are, with their own types. *)
@@ -623,9 +655,9 @@ and pp_custom_match ctx a br pv ty =
   in
   let inner =
     str "(" ++
-    hov 2 (str (find_custom_match pv) ++
-           prvect pp_branch br ++
-           str "(" ++ pp_expr ctx false a ++ str "))")
+    hv 2 (str (find_custom_match pv) ++
+          prvect (fun b -> cut () ++ pp_branch b) br ++
+          cut () ++ str "(" ++ pp_expr ctx false a ++ str "))")
   in
   if subtype Tunknown ty then inner
   else pp_cast ctx Tunknown inner ty
@@ -816,7 +848,9 @@ let pp_definition table r name typ body =
   let ctx = definition_ctx table vl in
   let def = match Refmap'.find_opt r (!struct_info).defs with
     | Some def -> def
-    | None -> type_definition (!struct_info).tenv typ body
+    | None ->
+      let tenv = (!struct_info).tenv in
+      type_definition tenv typ (eta_expand tenv typ body)
   in
   let head = str "export function " ++ name ++ pp_type_params vl in
   match kind_of_typed typ def, def.node with

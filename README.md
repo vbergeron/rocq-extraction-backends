@@ -254,9 +254,10 @@ export function addNat(n: Nat, m: Nat): Nat {
     them.
 
 The npm integration is in progress (`integrations/npm/extract`, not yet
-published): its library compiles a package's `.v` files and writes the
-extracted `.ts` files; the `rocq-extract` command comes next. See
-[`docs/typescript.md`](docs/typescript.md).
+published): its `rocq-extract` command, run from a package's scripts,
+compiles the package's `.v` files and writes the extracted `.ts` files;
+`integrations/npm/example` is a pnpm and turbo workspace using it. See
+its README and [`docs/typescript.md`](docs/typescript.md).
 
 ## Tests
 
@@ -305,7 +306,7 @@ tests/scala/       extraction tests of the Scala backend
 tests/typescript/  extraction tests of the TypeScript backend
 tests/both_backends/ both backends loaded at once (run by CI)
 integrations/jvm/  build tool plugins for Scala builds (Mill), see its README
-integrations/npm/  the npm package for TypeScript builds, see its README
+integrations/npm/  the npm package for TypeScript builds, an example workspace
 docs/              design notes and plans
 ```
 

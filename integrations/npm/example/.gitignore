@@ -1,0 +1,6 @@
+node_modules/
+.turbo/
+generated/
+.rocq-cache/
+# Written by CI from the Rocq it builds; a real repository commits it.
+rocq-toolchain.json

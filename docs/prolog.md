@@ -181,6 +181,48 @@ backwards unless arithmetic goes through CLP(FD). That is a later prelude
   `succ/2`). A table from Prolog names back to Rocq names is needed for
   derivations.
 
+## Hallmark, the MetaRocq prototype
+
+[Hallmark](https://github.com/vbergeron/hallmark) already does part of this
+through MetaRocq's `TemplateMonad`. Measured with Rocq 9.1.1 and MetaRocq
+1.4.1, on its `Fantasy` example (16 inductives, 121 clauses):
+
+| | Time |
+|---|---|
+| Hallmark, whole run | 12.4 s |
+| of which `MetaRocq Run` | 11.2 s |
+| of which loading MetaRocq | 1.2 to 1.5 s |
+| Hallmark, elimination schemes not quoted, lists forced | 3.3 s |
+| Kernel-term prototype, whole run (Rocq `master`) | 0.13 s |
+
+- The time goes to **quoting**, not to translating: the pure translation
+  and printing take about 0.1 s. Of the 48 constants quoted, 44 are
+  schemes (`hero_rect`, `hero_ind`, ...) that yield no clause. Skipping
+  them gives the same output.
+- What remains is the cost of the approach: loading MetaRocq, and turning
+  each definition into a quoted term. A plugin reads the kernel's terms
+  where they are, and has neither cost.
+- The last row is not the same feature set: the prototype here has no
+  trusted predicates, integers or `why`.
+
+MetaRocq's advantage is that the translation is itself a Rocq function, so
+it could be proved correct. Hallmark does not have that proof yet, and
+checking each derivation gives a guarantee without it.
+
+Worth taking from Hallmark:
+
+- **Trusted predicates.** `Definition level (h : hero) (n : nat) : Prop :=
+  True.` is a predicate whose facts live on the Prolog side. The prototype
+  here unfolds it and drops the premise, which is wrong for this use: such
+  names must stay goals, declared `dynamic`. `Parameter` would be a better
+  marker than `True`: a derivation using it would then show its assumption.
+- **Arithmetic** on `nat` through CLP(FD) (`65 #=< Age`), proved with `lia`.
+  It avoids both unary numbers and the loops on `le`.
+- **`why` and `why-not`**: proof trees and explanations of failures, by a
+  meta-interpreter over the generated clauses. The clauses then need no
+  extra argument.
+- **`Fixpoint`s returning `Prop`**, one clause per branch.
+
 ## Alternatives
 
 - **[RelationExtraction](https://github.com/picnic/RelationExtraction)**
@@ -211,7 +253,7 @@ outside Rocq, with tabling and constraints available.
 4. **Modes**, then preludes for lists (`[H|T]`) and integers.
 
 Phases 1 and 2 are useful alone. The prototype already covers the core of
-both, so the main effort is naming, errors, tests and API care, not
+both, and Hallmark's `why.pl` could be reused, so the main effort is naming, errors, tests and API care, not
 discovery. Phase 3 is the first with real design work left.
 
 ## Open questions
